@@ -36,6 +36,13 @@ python3 tools/fixes.py --pin-check
 - 상태 말: `대기` · `환경 대기 · <무엇이 막는지>` (도구·망·콘솔이 막은 것 — 사람 대기에 세지 않음) · `반영됨 · #<PR 번호>` 또는 `<커밋>` · `보류 · <까닭>` · `진행 …`
 - 결정 없이 30일 넘은 대기는 장부의 「오래된 대기」 절로 갑니다 (지우지 않음).
 
-## 아직 한 벌이 아닌 것
+## 형식 문서도 한 벌
 
-`docs/FIX-FORMAT.md` 는 저장소마다 설명이 달라(츄구미는 uxcheck 와의 차이 절이 더 있음) 이번에는 옮기지 않았습니다.
+`tools/fixes/FIX-FORMAT.md` 가 원본입니다. 앱 저장소의 `docs/FIX-FORMAT.md` 에 그대로 두고, `tools/fixes.pin` 에 `format_sha256:` 줄을 더하면 `--pin-check` 가 이 문서도 같이 봅니다.
+저장소마다 다른 것(막는것을 반드시 채우는 것 · 예외 · 츄구미의 uxcheck 와의 차이)은 **`docs/FIX-FORMAT.local.md`** 에 적습니다 — 공통 문서는 이 파일을 가리킵니다.
+
+```
+tools/fixes.pin   source: hyunjeongshin83/QA-tool@<커밋>
+                  sha256: <fixes.py 의 sha256>
+                  format_sha256: <docs/FIX-FORMAT.md 의 sha256>
+```
