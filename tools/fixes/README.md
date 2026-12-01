@@ -1,0 +1,35 @@
+# fixes.py — 「고칠 것」 읽는 도구 (한 벌)
+
+메디노트 · 백신노트 · 츄구미가 같은 도구를 손으로 복사해 쓰다가 줄이 107~109개 갈라져,
+한쪽에만 들어간 새 칸이 다른 쪽 장부 숫자를 틀리게 했습니다 (메디노트 이슈 #236).
+그래서 **원본은 이 폴더의 `fixes.py` 하나**이고, 세 저장소는 받아 씁니다 (대표님 결정 2026-11-25 · MN-236-2).
+
+공개 저장소이므로 이 도구에는 열쇠·계정·저장소 고유 설정을 넣지 않습니다. 저장소별 값은 각 저장소의 설정 파일에 둡니다.
+
+## 앱 저장소에 두는 것
+
+```
+tools/fixes.py            이 폴더의 fixes.py 를 그대로 (손으로 고치지 않습니다)
+tools/fixes.config.json   {"default_repo": "owner/name"} — 저장소마다 다른 유일한 값
+tools/fixes.pin           source: hyunjeongshin83/QA-tool@<커밋>
+                          sha256: <fixes.py 의 sha256>
+```
+
+## 받아 오기 · 새로 맞추기
+
+```
+SHA=<QA-tool 의 커밋>
+curl -fsSL https://raw.githubusercontent.com/hyunjeongshin83/QA-tool/$SHA/tools/fixes/fixes.py -o tools/fixes.py
+printf 'source: hyunjeongshin83/QA-tool@%s\nsha256: %s\n' $SHA "$(sha256sum tools/fixes.py | cut -d' ' -f1)" > tools/fixes.pin
+python3 tools/fixes.py --pin-check
+```
+
+## 확인 (네트워크 안 씀)
+
+`python3 tools/fixes.py --pin-check` — 이 파일이 pin 에 적힌 원본과 다르면 1 로 끝납니다. CI 에서 돌립니다.
+도구를 고칠 때는 **여기서 고치고**, 세 저장소에 같은 SHA 를 받아 오는 PR 을 냅니다.
+지표: 세 저장소 `tools/fixes.pin` 의 SHA 가 모두 같은가.
+
+## 아직 한 벌이 아닌 것
+
+`docs/FIX-FORMAT.md` 는 저장소마다 설명이 달라(츄구미는 uxcheck 와의 차이 절이 더 있음) 이번에는 옮기지 않았습니다.
