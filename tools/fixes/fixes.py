@@ -68,6 +68,7 @@ def parse_blocks(body, issue_no, issue_title):
     out = []
     for m in BLOCK.finditer(body or ''):
         item = {'이슈': issue_no, '제목': issue_title}
+        questions = []
         for line in m.group(1).splitlines():
             line = line.strip()
             if not line or ':' not in line:
@@ -76,6 +77,13 @@ def parse_blocks(body, issue_no, issue_title):
             k, v = k.strip(), v.strip()
             if k in KEYS:
                 item[k] = v
+            elif k == '질문' and v:
+                # 「질문:」 을 막는것 줄 아래에 따로 적어도 읽습니다 — 예전에는 KEYS 에 없어 조용히 버려져
+                # 질문이 달린 카드가 「질문 없음」으로 세어졌습니다 (2026-12-02 · 메디노트 #248 · 백신노트 #276)
+                questions.append(v)
+        blocked = item.get('막는것', '').strip()
+        if questions and blocked and not blocked.startswith('없음') and not re.search(r'질문\s*[:：]', blocked):
+            item['막는것'] = blocked + ' 질문: ' + ' '.join(questions)
         if 'id' in item:
             out.append(item)
         else:
