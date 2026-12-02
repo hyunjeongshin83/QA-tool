@@ -82,7 +82,10 @@ def parse_blocks(body, issue_no, issue_title):
                 # 질문이 달린 카드가 「질문 없음」으로 세어졌습니다 (2026-12-02 · 메디노트 #248 · 백신노트 #276)
                 questions.append(v)
         blocked = item.get('막는것', '').strip()
-        if questions and blocked and not blocked.startswith('없음') and not re.search(r'질문\s*[:：]', blocked):
+        # 막는것이 없는 카드(없음 · 없음 (대표님 결정 …))는 질문을 읽지 않습니다. 단서가 달린 「없음 (…) — 단 …」 은 사람 대기라 읽습니다.
+        # 막는것 줄에 내용이 있는 질문이 이미 있으면 또 붙이지 않습니다 (빈 「질문:」 이나 본문 속 낱말은 질문이 아닙니다).
+        free = blocked in ('', '없음') or blocked.startswith('없음 (대표님 결정')
+        if questions and not free and not re.search(r'질문\s*[:：]\s*\S', blocked):
             item['막는것'] = blocked + ' 질문: ' + ' '.join(questions)
         if 'id' in item:
             out.append(item)
