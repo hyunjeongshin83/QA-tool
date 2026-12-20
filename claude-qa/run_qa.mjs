@@ -102,7 +102,7 @@ function measure(mobile) {
         const a = document.elementFromPoint(cx, cy + d); if (a && (a === el || el.contains(a))) hitH += 2;
         const b = document.elementFromPoint(cx + d, cy); if (b && (b === el || el.contains(b))) hitW += 2;
       }
-      if (cy > 0 && cy < innerHeight && (hitH < 44 || Math.min(hitW, r.width) < 24)) out.small_tap.push(desc(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' "' + label(el).slice(0, 20) + '"');
+      if (cy > 0 && cy < innerHeight && (hitH < 44 || hitW < 44)) out.small_tap.push(desc(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' "' + label(el).slice(0, 20) + '"');
     }
     let clipped = false; for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const ox = getComputedStyle(p).overflowX; if (ox !== 'visible') { const pr = p.getBoundingClientRect(); if (r.left < pr.left - 1 || r.right > pr.right + 1) { clipped = true; break; } } }
     if (!clipped && r.top >= 0 && r.bottom <= innerHeight) {

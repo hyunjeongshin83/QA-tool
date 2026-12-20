@@ -13,6 +13,8 @@ on:
 permissions:
   contents: write
   issues: write
+  pull-requests: write
+  id-token: write   # claude-code-action 이 GitHub 인증에 씀
 concurrency: { group: claude-ux-qa, cancel-in-progress: false }
 jobs:
   qa:
