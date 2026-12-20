@@ -1,0 +1,13 @@
+id,app,url,repo,viewports,auto_fix,notes
+T01,개발 창구 첫 화면,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,hyunjeongshin83/medit-homepage,390|768|1366,yes,대표님 규칙(2026-12-19): 고침→테스트→병합→공개→실제 화면 확인까지 묻지 않고 진행
+T02,개발 창구 앱 만들기,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/builder.html,hyunjeongshin83/medit-homepage,390|768|1366,yes,데모 모드만 누름. 키 입력·실제 API 호출 금지
+T03,개발 창구 질문하기,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/issues.html,hyunjeongshin83/medit-homepage,390|1366,yes,
+T04,개발 창구 세팅 등록,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/setup.html,hyunjeongshin83/medit-homepage,390|1366,yes,양식은 채우기만. 메일 보내기 단추는 누르지 않음
+T05,개발 창구 설문,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/survey.html,hyunjeongshin83/medit-homepage,390|1366,yes,양식은 채우기만
+T06,개발 창구 C04 강의,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/c04.html,hyunjeongshin83/medit-homepage,390|1366,yes,
+T07,MedIT 홈페이지,https://hyunjeongshin83.github.io/medit-homepage/,hyunjeongshin83/medit-homepage,390|1366,ask,회사 소개 문구는 법령 점검 루틴이 따로 봄. 문구 변경은 질문으로
+T08,금연노트 앱,https://hyunjeongshin83.github.io/SmokeFreeNote/SmokeFree_app.html,hyunjeongshin83/SmokeFreeNote,390|768|1366,ask,PR + 봇 리뷰(Codex·Sourcery) 뒤 병합. 건강 문구 변경은 질문으로
+T09,금주노트 앱,https://hyunjeongshin83.github.io/NonAlcoholNote/NonAlcohol_app.html,hyunjeongshin83/NonAlcoholNote,390|768|1366,ask,금연노트와 같은 규칙
+T10,금주노트 안내,https://hyunjeongshin83.github.io/NonAlcoholNote/,hyunjeongshin83/NonAlcoholNote,390|1366,ask,
+T11,NPCC 연구 허브,https://hyunjeongshin83.github.io/npcc-research-hub/,hyunjeongshin83/npcc-research-hub,390|1366,ask,공개 게시는 대표님 확인 뒤(2026-12-15 기록)
+T12,츄구미 자사몰,https://shop.chewgumi.com/,chewgumiadmin-afk/chewgumi,390|1366,yes,B안(2026-09): 결제·로그인 포함 자동 반영 뒤 보고. 반영 주기는 주 1회 정도(2026-09-18). 실제 결제 금지. 자체 UX-RULES(R1~R15)·uxcheck.py 우선
