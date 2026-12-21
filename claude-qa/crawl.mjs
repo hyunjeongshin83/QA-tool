@@ -90,7 +90,10 @@ function inspect(mobile) {
 
   // 첫 화면·스크롤 (R01)
   // 화면 낭독기용으로만 숨긴 h1(sr-only)은 제목이 있는 것으로 본다
-  const srH1 = [...document.querySelectorAll('h1')].some(e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return cs.display !== 'none' && r.width <= 2 && r.height <= 2 && (e.innerText || e.textContent || '').trim(); });
+  const srH1 = [...document.querySelectorAll('h1')].some(e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+    const shown = e.checkVisibility ? e.checkVisibility({ visibilityProperty: true }) : !!e.getClientRects().length; // 조상이 display:none 이면 낭독기도 못 읽음
+    const srStyle = (cs.clip && cs.clip !== 'auto') || (cs.clipPath && cs.clipPath !== 'none') || (cs.position === 'absolute' && cs.overflow === 'hidden');
+    return shown && srStyle && r.width <= 2 && r.height <= 2 && (e.textContent || '').trim(); });
   const h1 = [...document.querySelectorAll('h1')].filter(vis).sort((a, b) => absTop(a) - absTop(b))[0] || null; // 보이는 h1 중 가장 위
   const primaryRe = /(시작|신청|문의|구매|장바구니|다운로드|등록|참여|질문|만들기|열기|바로|start|apply|contact|get|try|sign|download|join)/i;
   const prim = actions.filter(a => primaryRe.test(txt(a)) && txt(a).length <= 24);
@@ -124,6 +127,12 @@ function inspect(mobile) {
   // 반투명 글자는 배경과 섞어서 대비를 잰다(rgba(0,0,0,.1) 글자는 흰 바탕에서 거의 안 보임)
   const contrast = (fg, bg) => { const F = rgba(fg), B = rgba(bg); if (!F || !B) return null; const a = F[3];
     const mix = [0, 1, 2].map(i => F[i] * a + B[i] * (1 - a)); const L1 = lumOf(mix), L2 = lumOf(B); return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); };
+  // 배경색을 조상에서 못 찾았을 때: 글 뒤에 그림·영상·배경 그림이 깔려 있으면 실제 배경을 알 수 없으므로 대비를 재지 않음
+  const behindMedia = el => { const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 20);
+    if (y < 0 || y > innerHeight) { el.scrollIntoView({ block: 'center' }); }
+    const r2 = el.getBoundingClientRect(); const stack = document.elementsFromPoint(r2.left + r2.width / 2, r2.top + Math.min(r2.height / 2, 20));
+    const i = stack.indexOf(el); const res = stack.slice(i + 1).some(b => /^(IMG|VIDEO|CANVAS|PICTURE|svg)$/i.test(b.tagName) || getComputedStyle(b).backgroundImage !== 'none');
+    scrollTo(0, 0); return res; };
   // 배경: 반투명 판은 아래 배경과 차례로 섞는다. 배경 그림이 있으면 재지 않음(null)
   const bgOf = el => { const layers = []; let base = [255, 255, 255], found = false;
     for (let p = el; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.backgroundImage !== 'none') return null;
@@ -139,7 +148,7 @@ function inspect(mobile) {
     const lh = s.lineHeight === 'normal' ? 1.2 : parseFloat(s.lineHeight) / fs_;
     if (lh < 1.4) er.tight_lines.push(desc(p) + ' ' + lh.toFixed(2));
     const bgr = bgOf(p); const bg = bgr && bgr.color; if (bg) { const op = [...(function* () { for (let q = p; q; q = q.parentElement) yield parseFloat(getComputedStyle(q).opacity); })()].reduce((x, y) => x * y, 1);
-      const F = rgba(s.color); if (F && op >= 0.2) { F[3] *= op; const cr = contrast(`rgba(${F.join(',')})`, bg); if (cr != null && cr < 4.5 && !(bgr.guessed && cr < 1.5)) er.low_contrast.push(desc(p) + ' ' + cr.toFixed(1) + ':1'); } }
+      const F = rgba(s.color); if (F && op >= 0.2) { F[3] *= op; const cr = contrast(`rgba(${F.join(',')})`, bg); if (cr != null && cr < 4.5 && !(bgr.guessed && behindMedia(p))) er.low_contrast.push(desc(p) + ' ' + cr.toFixed(1) + ':1'); } }
   }
   // 몸이 편한 화면: 움직임 줄이기 설정을 따르는지 · 자동 재생 영상
   // 계속 도는 움직임 수 — 바깥에서 「움직임 줄이기」를 켠 뒤 다시 세어 실제로 멈추는지 본다
