@@ -1,1 +1,36 @@
 site,url,parent,depth,clicks_from_start,purpose,confidence,title,last_seen,screens_390,score_390,score_1366
+S01,https://hyunjeongshin83.github.io/medit-homepage/,,0,0,landing,0.21,MedIT — 메디신 테크놀로지 플랫폼 · 복약 관리 플랫폼 (약사 검토 설계 중 · 데모),2026-12-21,46.8,87,72
+S01,https://hyunjeongshin83.github.io/medit-homepage/medit-app-dark.html,https://hyunjeongshin83.github.io/medit-homepage/,1,1,tool_app,0.4,MedIT — 복약 관리 시스템,2026-12-21,5.7,100,100
+S01,https://hyunjeongshin83.github.io/medit-homepage/medit-en.html,https://hyunjeongshin83.github.io/medit-homepage/,1,1,guide_doc,0.27,MedIT — Digital Medication Management Platform,2026-12-21,32,90,77
+S01,https://hyunjeongshin83.github.io/medit-homepage/medit-install.html,https://hyunjeongshin83.github.io/medit-homepage/medit-tech.html,2,2,tool_app,0.3,MedIT PnP 설치,2026-12-21,1.5,98,98
+S01,https://hyunjeongshin83.github.io/medit-homepage/medit-patient.html,https://hyunjeongshin83.github.io/medit-homepage/,1,1,tool_app,0.33,MedIT — 나의 복약,2026-12-21,1,94,94
+S01,https://hyunjeongshin83.github.io/medit-homepage/medit-tech.html,https://hyunjeongshin83.github.io/medit-homepage/,1,1,guide_doc,0.32,MedIT 기술 자료 — PnP 아키텍처 · 설치 흐름,2026-12-21,54.4,90,75
+S02,https://hyunjeongshin83.github.io/SmokeFreeNote/,,0,0,landing,0.58,금연노트 · SmokeFree Note,2026-12-21,1.2,94,94
+S02,https://hyunjeongshin83.github.io/SmokeFreeNote/en/,https://hyunjeongshin83.github.io/SmokeFreeNote/,1,1,guide_doc,0.45,SmokeFree Note — English introduction,2026-12-21,1.7,100,100
+S02,https://hyunjeongshin83.github.io/SmokeFreeNote/SmokeFree_app.html,https://hyunjeongshin83.github.io/SmokeFreeNote/,1,1,tool_app,0.22,금연노트 · SmokeFree Note,2026-12-21,1.2,94,94
+S03,https://hyunjeongshin83.github.io/NonAlcoholNote/,,0,0,landing,0.58,알코올 줄이기 · 금주노트,2026-12-21,1.5,94,94
+S03,https://hyunjeongshin83.github.io/NonAlcoholNote/en/,https://hyunjeongshin83.github.io/NonAlcoholNote/,1,1,guide_doc,0.45,NonAlcohol Note — English introduction,2026-12-21,1.8,100,100
+S03,https://hyunjeongshin83.github.io/NonAlcoholNote/NonAlcohol_app.html,https://hyunjeongshin83.github.io/NonAlcoholNote/,1,1,tool_app,0.22,알코올 줄이기 · 금주노트,2026-12-21,1.5,94,94
+S04,https://hyunjeongshin83.github.io/npcc-research-hub/,,0,0,landing,0.47,숙명여자대학교 독극성물질연구센터 · 연구 지식 허브,2026-12-21,3.3,98,98
+S05,https://shop.chewgumi.com/,,0,0,landing,0.22,CHEWGUMI | 한입에 건강을 더하다,2026-12-21,13.2,75,77
+S05,https://shop.chewgumi.com/?line=doit,https://shop.chewgumi.com/notice.html,2,2,shop_list,0.19,CHEWGUMI | 한입에 건강을 더하다,2026-12-21,12.2,79,82
+S05,https://shop.chewgumi.com/?line=travel,https://shop.chewgumi.com/notice.html,2,2,shop_list,0.19,CHEWGUMI | 한입에 건강을 더하다,2026-12-21,12.2,79,82
+S05,https://shop.chewgumi.com/about.html,https://shop.chewgumi.com/,1,1,guide_doc,0.36,브랜드 소개 | CHEWGUMI,2026-12-21,5.6,90,88
+S05,https://shop.chewgumi.com/boards.html,https://shop.chewgumi.com/posts.html,3,3,tool_app,1,게시판 관리 | CHEWGUMI ADMIN,2026-12-21,1,100,100
+S05,https://shop.chewgumi.com/cart.html,https://shop.chewgumi.com/,1,1,shop_product,1,장바구니 | CHEWGUMI,2026-12-21,1.1,76,76
+S05,https://shop.chewgumi.com/console.html,https://shop.chewgumi.com/,1,1,tool_app,0.5,관리자 | CHEWGUMI,2026-12-21,1,98,98
+S05,https://shop.chewgumi.com/faq.html,https://shop.chewgumi.com/,1,1,guide_doc,0.38,이용안내 FAQ | CHEWGUMI,2026-12-21,2.5,89,88
+S05,https://shop.chewgumi.com/guide.html,https://shop.chewgumi.com/,1,1,guide_doc,0.5,이용안내 | CHEWGUMI,2026-12-21,3.6,90,85
+S05,https://shop.chewgumi.com/help.html,https://shop.chewgumi.com/console.html,2,2,guide_doc,0.43,도움말 | CHEWGUMI,2026-12-21,1,100,100
+S05,https://shop.chewgumi.com/members.html,https://shop.chewgumi.com/boards.html,4,4,shop_product,0.67,회원 조회 | CHEWGUMI ADMIN,2026-12-21,1,80,84
+S05,https://shop.chewgumi.com/message.html,https://shop.chewgumi.com/boards.html,4,4,shop_product,0.67,메시지 서비스 | CHEWGUMI ADMIN,2026-12-21,1,82,86
+S05,https://shop.chewgumi.com/notice.html,https://shop.chewgumi.com/,1,1,guide_doc,0.75,공지사항 | CHEWGUMI,2026-12-21,1,94,90
+S05,https://shop.chewgumi.com/posts.html,https://shop.chewgumi.com/notice.html,2,2,tool_app,0.5,게시물 관리 | CHEWGUMI ADMIN,2026-12-21,1,98,98
+S05,https://shop.chewgumi.com/privacy.html,https://shop.chewgumi.com/,1,1,guide_doc,0.71,개인정보처리방침 | CHEWGUMI,2026-12-21,13.9,90,85
+S05,https://shop.chewgumi.com/qna.html,https://shop.chewgumi.com/,1,1,guide_doc,1,Q&A | CHEWGUMI,2026-12-21,1.2,94,90
+S05,https://shop.chewgumi.com/reports.html,https://shop.chewgumi.com/,1,1,tool_app,0.27,고객 리포트 | ChewGumi 츄구미,2026-12-21,3.8,90,90
+S05,https://shop.chewgumi.com/review.html,https://shop.chewgumi.com/,1,1,landing,0,후기 | CHEWGUMI,2026-12-21,1.6,94,90
+S05,https://shop.chewgumi.com/subscribe.html,https://shop.chewgumi.com/,1,1,shop_list,0.29,정기구독 | ChewGumi 츄구미,2026-12-21,4.6,90,90
+S05,https://shop.chewgumi.com/terms.html,https://shop.chewgumi.com/,1,1,guide_doc,0.75,이용약관 | CHEWGUMI,2026-12-21,19.1,90,85
+S05,https://shop.chewgumi.com/tracking.html,https://shop.chewgumi.com/,1,1,tool_app,0.5,배송 조회 | CHEWGUMI,2026-12-21,1.2,92,92
+S05,https://shop.chewgumi.com/wish.html,https://shop.chewgumi.com/,1,1,shop_product,1,관심상품 | CHEWGUMI,2026-12-21,1,76,76
