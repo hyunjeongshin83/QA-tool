@@ -137,7 +137,7 @@ function inspect(mobile) {
     const lh = s.lineHeight === 'normal' ? 1.2 : parseFloat(s.lineHeight) / fs_;
     if (lh < 1.4) er.tight_lines.push(desc(p) + ' ' + lh.toFixed(2));
     const bg = bgOf(p); if (bg) { const op = [...(function* () { for (let q = p; q; q = q.parentElement) yield parseFloat(getComputedStyle(q).opacity); })()].reduce((x, y) => x * y, 1);
-      const F = rgba(s.color); if (F) { F[3] *= op; const cr = contrast(`rgba(${F.join(',')})`, bg); if (cr != null && cr < 4.5) er.low_contrast.push(desc(p) + ' ' + cr.toFixed(1) + ':1'); } }
+      const F = rgba(s.color); if (F && op >= 0.2) { F[3] *= op; const cr = contrast(`rgba(${F.join(',')})`, bg); if (cr != null && cr < 4.5) er.low_contrast.push(desc(p) + ' ' + cr.toFixed(1) + ':1'); } }
   }
   // 몸이 편한 화면: 움직임 줄이기 설정을 따르는지 · 자동 재생 영상
   // 계속 도는 움직임 수 — 바깥에서 「움직임 줄이기」를 켠 뒤 다시 세어 실제로 멈추는지 본다
@@ -163,7 +163,7 @@ function classify(s, url, isRoot) {
     shop_product: (/subscribe|구독/i.test(url) ? 2 : 0) + (s.prices >= 1 && s.prices <= 6 ? (s.buy ? 3 : 1) : 0) + (s.buy ? 4 : 0) + (/product|goods|item|상품/i.test(url) ? 2 : 0),
     shop_list: (s.prices > 6 ? 5 : 0) + (s.buy > 3 ? 1 : 0),
     form: (s.inputs >= 3 ? 3 : 0) + (s.forms ? 2 : 0) + (s.choice >= 4 ? 2 : 0) + (/survey|form|apply|신청|설문|setup/i.test(url) ? 2 : 0),
-    tool_app: (s.buttons >= 8 ? 2 : 0) + (s.canvas ? 3 : 0) + (s.inputs >= 2 && s.paragraphs < 4 ? 2 : 0) + (/app|builder|tool/i.test(url) ? 2 : 0),
+    tool_app: (/cart|wish|member|message|tracking|basket|장바구니/i.test(url) ? 5 : 0) + (s.buttons >= 8 ? 2 : 0) + (s.canvas ? 3 : 0) + (s.inputs >= 2 && s.paragraphs < 4 ? 2 : 0) + (/app|builder|tool/i.test(url) ? 2 : 0),
     guide_doc: (/faq|qna|notice|help|guide|공지|안내/i.test(url) ? 3 : 0) + (s.paragraphs >= 8 ? 3 : 0) + (s.headings >= 5 ? 2 : 0) + (s.codes >= 2 ? 2 : 0) + (s.ols ? 1 : 0) + (/guide|doc|c0\d|lesson|intro|setup/i.test(url) ? 1 : 0),
     landing: (isRoot ? 3 : 0) + (s.sections >= 3 ? 2 : 0) + (s.headings >= 3 && s.paragraphs < 12 ? 2 : 0) + (/\/$/.test(url) ? 2 : 0),
     research: (s.tables ? 2 : 0) + (s.pdf ? 2 : 0) + (s.cites ? 3 : 0) + (/research|paper|report|hub/i.test(url) ? 2 : 0),
@@ -210,8 +210,8 @@ const all = [];
 for (const site of sites) {
   const cap = MAX || Number(site.max_pages) || 20;
   const vps = site.viewports.split('|').map(Number);
-  const queue = [{ url: normalize(site.start_url, site.scope) || site.start_url, parent: '', depth: 0 }];
-  const seen = new Set([queue[0].url]); const perPath = new Map(); const pages = [];
+  const queue = site.start_url.split('|').filter(Boolean).map(u => ({ url: normalize(u, site.scope) || u, parent: '', depth: 0 }));
+  const seen = new Set(queue.map(q => q.url)); const perPath = new Map(); const pages = [];
   while (queue.length && pages.length < cap) {
     const node = queue.shift(); const rec = { site: site.id, url: node.url, parent: node.parent, depth: node.depth, views: {} };
     for (const vp of vps) {
@@ -221,6 +221,8 @@ for (const site of sites) {
         const resp = await page.goto(toLocal(node.url), { waitUntil: 'networkidle2', timeout: 40000 });
         if (!resp || resp.status() >= 400) throw new Error('HTTP ' + (resp ? resp.status() : '응답 없음'));
         await new Promise(r => setTimeout(r, 2500));
+        // 스크롤해야 나타나는 글(서서히 나타나기)·늦게 뜨는 그림을 먼저 띄우고 맨 위로 돌아옴
+        await page.evaluate(async () => { const H = document.documentElement.scrollHeight; for (let y = 0; y < H && y < 60000; y += innerHeight * 0.8) { scrollTo(0, y); await new Promise(r => setTimeout(r, 120)); } scrollTo(0, 0); await new Promise(r => setTimeout(r, 600)); });
         await page.evaluate(`window.countLoops = ${countLoops.toString()}`);
         const m = await page.evaluate(inspect, VIEW[vp].isMobile);
         m.status = resp ? resp.status() : 0;
