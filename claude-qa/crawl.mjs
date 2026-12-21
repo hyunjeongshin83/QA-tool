@@ -97,6 +97,7 @@ function inspect(mobile) {
     h1_fold: h1 ? screenOf(h1) : 0,
     cta_fold: prim.length ? Math.min(...prim.map(screenOf)) : 0,
     price_fold: 0, buy_fold: buy.length ? Math.min(...buy.map(screenOf)) : 0,
+    contact_fold: (() => { const c = [...document.querySelectorAll('a[href^="mailto:" i],a[href^="tel:" i]')].filter(vis); return c.length ? Math.min(...c.map(screenOf)) : 0; })(),
     shipping_note: /(배송비|무료\s?배송|배송\s?안내|shipping)/i.test(text),
   };
   if (prices) { // 금액·통화가 여러 태그로 나뉜 것(<b>29,000</b>원)도 잡도록 짧은 묶음 단위로 찾음
@@ -121,7 +122,13 @@ function inspect(mobile) {
   // 반투명 글자는 배경과 섞어서 대비를 잰다(rgba(0,0,0,.1) 글자는 흰 바탕에서 거의 안 보임)
   const contrast = (fg, bg) => { const F = rgba(fg), B = rgba(bg); if (!F || !B) return null; const a = F[3];
     const mix = [0, 1, 2].map(i => F[i] * a + B[i] * (1 - a)); const L1 = lumOf(mix), L2 = lumOf(B); return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); };
-  const bgOf = el => { for (let p = el; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.backgroundImage !== 'none') return null; const m = s.backgroundColor.match(/[\d.]+/g); if (m && (m[3] === undefined || +m[3] > 0.9)) return s.backgroundColor; } return 'rgb(255,255,255)'; };
+  // 배경: 반투명 판은 아래 배경과 차례로 섞는다. 배경 그림이 있으면 재지 않음(null)
+  const bgOf = el => { const layers = []; let base = [255, 255, 255];
+    for (let p = el; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.backgroundImage !== 'none') return null;
+      const m = s.backgroundColor.match(/[\d.]+/g); if (!m) continue; const a = m[3] === undefined ? 1 : +m[3]; if (a === 0) continue;
+      if (a >= 1) { base = [+m[0], +m[1], +m[2]]; break; } layers.push([+m[0], +m[1], +m[2], a]); }
+    for (const [r, g, b, a] of layers.reverse()) base = [r * a + base[0] * (1 - a), g * a + base[1] * (1 - a), b * a + base[2] * (1 - a)];
+    return `rgb(${base.map(Math.round).join(',')})`; };
   for (const p of paras.slice(0, 40)) {
     const s = getComputedStyle(p); const fs_ = parseFloat(s.fontSize); const w = p.getBoundingClientRect().width;
     const t = p.innerText || ''; const cjk = (t.match(/[\u3131-\uD79D\u4E00-\u9FFF]/g) || []).length / Math.max(1, t.replace(/\s/g, '').length) > 0.3;
@@ -180,7 +187,8 @@ function findings(purpose, m, mobile) {
   }
   if (purpose === 'shop_list' && (!u.price_fold || u.price_fold > 1)) add('price_fold', u.price_fold ? `첫 가격이 ${u.price_fold}번째 화면` : '가격을 못 찾음', 5);
   if (purpose === 'form' && e.form_fields > 12) add('form_fields', `양식 칸 ${e.form_fields}개(12개 안팎 권장)`, 5);
-  if (purpose === 'contact' && u.cta_fold > 1) add('contact_fold', `연락 방법이 ${u.cta_fold}번째 화면`, 4);
+  if (purpose === 'contact') { const f1 = Math.min(...[u.contact_fold, u.cta_fold].filter(x => x > 0), Infinity); // 메일·전화 링크나 문의 단추 중 먼저 나오는 것
+    if (f1 === Infinity) add('contact_fold', '연락 방법(메일·전화 링크나 문의 단추)을 못 찾음', 4); else if (f1 > 1) add('contact_fold', `연락 방법이 ${f1}번째 화면`, 4); }
   if (u.screens > 12 && ['landing', 'shop_product'].includes(purpose)) add('long_page', `${u.screens}화면 길이(첫 세 화면이 보는 시간의 81%)`, 3);
   const each = (k, arr, w, label) => { if (arr.length) add(k, `${label} ${arr.length}곳 예: ${arr.slice(0, 3).join(' / ')}`, Math.min(arr.length, 5) * w); };
   if (mobile) { each('far_primary', e.far_primary, 4, '주 행동 단추가 화면 위쪽에만(엄지 멂)'); each('corner_close', e.corner_close, 3, '위 구석 작은 닫기'); each('numeric_no_inputmode', e.numeric_no_inputmode, 1, '숫자칸인데 숫자 키보드 아님'); }
