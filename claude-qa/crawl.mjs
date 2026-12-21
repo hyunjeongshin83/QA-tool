@@ -128,9 +128,8 @@ function inspect(mobile) {
     const bg = bgOf(p); if (bg) { const L1 = lum(s.color), L2 = lum(bg); if (L1 != null && L2 != null) { const cr = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); if (cr < 4.5) er.low_contrast.push(desc(p) + ' ' + cr.toFixed(1) + ':1'); } }
   }
   // 몸이 편한 화면: 움직임 줄이기 설정을 따르는지 · 자동 재생 영상
-  let reduceRule = false; try { for (const sh of document.styleSheets) { let rules; try { rules = sh.cssRules; } catch { continue; } for (const r of rules) if (r.media && /prefers-reduced-motion/.test(r.media.mediaText)) { reduceRule = true; break; } } } catch {}
-  const anims = (document.getAnimations ? document.getAnimations() : []).filter(a => a.playState === 'running' && a.effect && a.effect.getTiming && a.effect.getTiming().iterations === Infinity).length;
-  if (anims && !reduceRule) er.motion_no_reduce.push('계속 도는 움직임 ' + anims + '개, 움직임 줄이기 설정 없음');
+  // 계속 도는 움직임 수 — 바깥에서 「움직임 줄이기」를 켠 뒤 다시 세어 실제로 멈추는지 본다
+  const animCount = countLoops();
   for (const v of document.querySelectorAll('video[autoplay]')) if (vis(v)) er.autoplay_video.push((v.muted ? '소리 끔' : '소리 켬') + (v.controls ? '' : ' · 멈춤 단추 없음'));
   // 양식 칸 수 (R04) · 숫자칸 키보드
   for (const f of document.forms) { const n = [...f.elements].filter(e => vis(e) && /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) && !/hidden|submit|button/.test(e.type)).length; er.form_fields = Math.max(er.form_fields, n); }
@@ -138,7 +137,12 @@ function inspect(mobile) {
 
   // 다음 페이지 후보
   const links = [...document.querySelectorAll('a[href]')].map(a => a.href);
-  return { title: (document.title || '').slice(0, 80), h1: h1 ? txt(h1).slice(0, 60) : '', sig, ux, er, links };
+  return { animCount, title: (document.title || '').slice(0, 80), h1: h1 ? txt(h1).slice(0, 60) : '', sig, ux, er, links };
+}
+
+// 계속 도는(무한 반복) 움직임 수. inspect 안과 바깥 양쪽에서 씀
+function countLoops() {
+  return (document.getAnimations ? document.getAnimations() : []).filter(a => a.playState === 'running' && a.effect && a.effect.getTiming && a.effect.getTiming().iterations === Infinity).length;
 }
 
 // ── 목적 자동인식: 신호 점수가 가장 높은 목적 ─────────────────────────
@@ -204,10 +208,17 @@ for (const site of sites) {
         const resp = await page.goto(toLocal(node.url), { waitUntil: 'networkidle2', timeout: 40000 });
         if (!resp || resp.status() >= 400) throw new Error('HTTP ' + (resp ? resp.status() : '응답 없음'));
         await new Promise(r => setTimeout(r, 2500));
+        await page.evaluate(`window.countLoops = ${countLoops.toString()}`);
         const m = await page.evaluate(inspect, VIEW[vp].isMobile);
         m.status = resp ? resp.status() : 0;
+        if (m.animCount) { // 움직임 줄이기 설정을 켜고 다시 셈 (규칙이 있는지가 아니라 실제로 멈추는지)
+          await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+          await new Promise(r => setTimeout(r, 700));
+          const left = await page.evaluate(() => window.countLoops());
+          if (left) m.er.motion_no_reduce.push(`계속 도는 움직임 ${left}/${m.animCount}개가 움직임 줄이기 설정에서도 안 멈춤`);
+        }
         rec.views[vp] = m;
-        if (vp === vps[0]) for (const l of m.links) {
+        for (const l of m.links) { // 성공한 폭 모두에서 링크를 모음(한 폭이 실패해도 트리가 끊기지 않게)
           const n = normalize(toPublic(l), site.scope); if (!n || seen.has(n)) continue;
           const key = n.split('?')[0]; const c = perPath.get(key) || 0; if (n.includes('?') && c >= 3) continue; perPath.set(key, c + 1);
           seen.add(n); queue.push({ url: n, parent: node.url, depth: node.depth + 1 });
