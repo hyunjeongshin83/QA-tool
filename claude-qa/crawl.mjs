@@ -99,7 +99,11 @@ function inspect(mobile) {
     price_fold: 0, buy_fold: buy.length ? Math.min(...buy.map(screenOf)) : 0,
     shipping_note: /(배송비|무료\s?배송|배송\s?안내|shipping)/i.test(text),
   };
-  if (prices) { const p = [...document.querySelectorAll('body *')].find(e => e.children.length === 0 && vis(e) && priceRe.test(e.textContent)); priceRe.lastIndex = 0; ux.price_fold = p ? screenOf(p) : 0; }
+  if (prices) { // 금액·통화가 여러 태그로 나뉜 것(<b>29,000</b>원)도 잡도록 짧은 묶음 단위로 찾음
+    const one = new RegExp(priceRe.source);
+    const cands = [...document.querySelectorAll('[itemprop=price],.price,[class*=price]')].filter(e => vis(e) && !inChrome(e));
+    for (const e of document.querySelectorAll('body *')) { if (cands.length > 200) break; if (!vis(e) || inChrome(e)) continue; const t = (e.innerText || '').trim(); if (t.length <= 40 && one.test(t)) cands.push(e); }
+    ux.price_fold = cands.length ? Math.min(...cands.map(screenOf)) : 0; }
 
   // 엄지 영역 (R02): 휴대폰에서 주 행동 단추가 화면 위 25%에만 있으면 손이 멂. 위 구석의 작은 닫기 단추.
   const er = { far_primary: [], corner_close: [], tap24: [], long_lines: [], tight_lines: [], low_contrast: [], motion_no_reduce: [], autoplay_video: [], form_fields: 0, numeric_no_inputmode: [] };
@@ -198,6 +202,7 @@ for (const site of sites) {
       if (VIEW[vp].isMobile) await page.setUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 MedIT-ClaudeQA');
       try {
         const resp = await page.goto(toLocal(node.url), { waitUntil: 'networkidle2', timeout: 40000 });
+        if (!resp || resp.status() >= 400) throw new Error('HTTP ' + (resp ? resp.status() : '응답 없음'));
         await new Promise(r => setTimeout(r, 2500));
         const m = await page.evaluate(inspect, VIEW[vp].isMobile);
         m.status = resp ? resp.status() : 0;
@@ -215,6 +220,7 @@ for (const site of sites) {
       Object.assign(rec, classify(base.sig, node.url, node.depth === 0), { title: base.title, h1: base.h1 });
       for (const vp of vps) { const v = rec.views[vp]; if (!v.sig) continue; v.findings = findings(rec.purpose, v, VIEW[vp].isMobile); v.score = Math.max(0, 100 - v.findings.reduce((s, x) => s + x.w, 0)); delete v.links; }
     }
+    if (!base) rec.failed = Object.values(rec.views).map(v => v.error).filter(Boolean)[0] || '열지 못함';
     pages.push(rec); process.stdout.write(`${site.id} ${rec.purpose || '?'} ${node.url}\n`);
   }
   all.push({ site, pages });
@@ -240,9 +246,14 @@ for (const { site, pages } of all) {
   const rows = pages.flatMap(p => Object.entries(p.views).filter(([, v]) => v.findings && v.findings.length).map(([vp, v]) => ({ p, vp, v }))).sort((a, b) => a.v.score - b.v.score).slice(0, 12);
   if (!rows.length) md += '- 없음\n';
   for (const { p, vp, v } of rows) md += `- \`${p.url.slice(site.scope.length) || '/'}\` ${vp}px ${v.score}점: ${v.findings.map(f => f.msg).join(' · ').replace(/[`|]/g, "'")}\n`;
+  const failed = pages.filter(p => p.failed);
+  if (failed.length) { md += `\n### 이번에 열지 못한 쪽 (지난 값 유지)\n`; for (const p of failed) md += `- \`${p.url.slice(site.scope.length) || '/'}\` ${String(p.failed).replace(/[`|]/g, "'")}\n`; }
   for (const p of pages) {
+    if (p.failed) continue; // 지난번에 잰 값을 지우지 않음
+    const prev = byUrl.get(p.url) || {};
     const v390 = p.views[390] || {}, v1366 = p.views[1366] || {};
-    byUrl.set(p.url, { site: site.id, url: p.url, parent: p.parent, depth: p.depth, clicks_from_start: p.depth, purpose: p.purpose || '', confidence: p.confidence ?? '', title: (p.title || '').replace(/\s+/g, ' '), last_seen: stamp.slice(0, 8), screens_390: v390.ux ? v390.ux.screens : '', score_390: v390.score ?? '', score_1366: v1366.score ?? '' });
+    byUrl.set(p.url, { site: site.id, url: p.url, parent: p.parent, depth: p.depth, clicks_from_start: p.depth, purpose: p.purpose || '', confidence: p.confidence ?? '', title: (p.title || '').replace(/\s+/g, ' '), last_seen: stamp.slice(0, 10),
+      screens_390: v390.ux ? v390.ux.screens : (prev.screens_390 ?? ''), score_390: v390.score ?? prev.score_390 ?? '', score_1366: v1366.score ?? prev.score_1366 ?? '' });
   }
 }
 fs.writeFileSync(treeFile, [tree.head.join(','), ...[...byUrl.values()].sort((a, b) => (a.site + a.url).localeCompare(b.site + b.url)).map(r => tree.head.map(h => csvCell(r[h])).join(','))].join('\n') + '\n');
