@@ -22,7 +22,7 @@ const VIEW = { 390: { width: 390, height: 844, isMobile: true, hasTouch: true, d
                1366: { width: 1366, height: 900, isMobile: false, hasTouch: false, deviceScaleFactor: 1 } };
 // 열지 않는 주소: 상태를 바꾸거나 계정이 필요한 곳
 const SKIP = /(logout|signout|sign-out|delete|remove|add[_-]?to[_-]?cart|cart\/add|basket\/add|checkout|payment|\/pay\b|order|admin|login|signin|sign-in|signup|sign-up|join|register|mypage|account|wp-admin|dev\.html)/i;
-const SKIP_EXT = /\.(pdf|zip|png|jpe?g|gif|webp|svg|mp4|webm|mp3|csv|xlsx?|docx?|pptx?|json|xml|txt|md|py|sh|js|mjs|css)(\?|#|$)/i;
+const SKIP_EXT = /\.(pdf|zip|png|jpe?g|gif|webp|svg|mp4|webm|mp3|csv|xlsx?|docx?|pptx?|json|xml|txt|md|py|sh|js|mjs|css|ya?ml)(\?|#|$)/i;
 
 function readCsv(file) {
   const txt = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
@@ -155,7 +155,10 @@ function inspect(mobile) {
   const animCount = countLoops();
   for (const v of document.querySelectorAll('video[autoplay]')) if (vis(v)) er.autoplay_video.push((v.muted ? '소리 끔' : '소리 켬') + (v.controls ? '' : ' · 멈춤 단추 없음'));
   // 양식 칸 수 (R04) · 숫자칸 키보드
-  for (const f of document.forms) { const n = [...f.elements].filter(e => vis(e) && /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) && !/hidden|submit|button/.test(e.type)).length; er.form_fields = Math.max(er.form_fields, n); }
+  for (const f of document.forms) { // 고르는 칸(라디오·체크)은 이름이 같으면 한 질문으로 셈
+    const keys = new Set(); for (const e of f.elements) { if (!vis(e) || !/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) || /hidden|submit|button/.test(e.type)) continue;
+      keys.add(/radio|checkbox/.test(e.type) && e.name ? 'g:' + e.name : e); }
+    er.form_fields = Math.max(er.form_fields, keys.size); }
   if (mobile) for (const i of inputs) { const k = (i.name + ' ' + i.id + ' ' + (i.placeholder || '')).toLowerCase(); if (/(phone|tel|전화|휴대|우편|zip|수량|qty|나이|age|번호)/.test(k) && i.type === 'text' && !i.inputMode) er.numeric_no_inputmode.push(desc(i)); }
 
   // 다음 페이지 후보
