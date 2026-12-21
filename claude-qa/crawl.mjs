@@ -89,12 +89,12 @@ function inspect(mobile) {
   };
 
   // 첫 화면·스크롤 (R01)
-  const h1 = document.querySelector('h1');
+  const h1 = [...document.querySelectorAll('h1')].filter(vis).sort((a, b) => absTop(a) - absTop(b))[0] || null; // 보이는 h1 중 가장 위
   const primaryRe = /(시작|신청|문의|구매|장바구니|다운로드|등록|참여|질문|만들기|열기|바로|start|apply|contact|get|try|sign|download|join)/i;
   const prim = actions.filter(a => primaryRe.test(txt(a)) && txt(a).length <= 24);
   const ux = {
     screens: +(H / VH).toFixed(1),
-    h1_fold: h1 && vis(h1) ? screenOf(h1) : 0,
+    h1_fold: h1 ? screenOf(h1) : 0,
     cta_fold: prim.length ? Math.min(...prim.map(screenOf)) : 0,
     price_fold: 0, buy_fold: buy.length ? Math.min(...buy.map(screenOf)) : 0,
     shipping_note: /(배송비|무료\s?배송|배송\s?안내|shipping)/i.test(text),
@@ -116,7 +116,11 @@ function inspect(mobile) {
   for (const a of actions) { const r = a.getBoundingClientRect(); const inline = a.tagName === 'A' && getComputedStyle(a).display === 'inline';
     if (!inline && (r.width < 24 || r.height < 24) && r.top + scrollY < H) er.tap24.push(desc(a) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); }
   // 읽기 쉬움 (R05): 한 줄 글자 수(한글 40·영문 80), 줄 간격 1.4 미만, 대비 4.5:1 미만
-  const lum = c => { const m = c.match(/[\d.]+/g); if (!m) return null; const [r, g, b] = m.slice(0, 3).map(v => { v = v / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const rgba = c => { const m = (c || '').match(/[\d.]+/g); return m ? [+m[0], +m[1], +m[2], m[3] === undefined ? 1 : +m[3]] : null; };
+  const lumOf = ([r, g, b]) => { const f = v => { v = v / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  // 반투명 글자는 배경과 섞어서 대비를 잰다(rgba(0,0,0,.1) 글자는 흰 바탕에서 거의 안 보임)
+  const contrast = (fg, bg) => { const F = rgba(fg), B = rgba(bg); if (!F || !B) return null; const a = F[3];
+    const mix = [0, 1, 2].map(i => F[i] * a + B[i] * (1 - a)); const L1 = lumOf(mix), L2 = lumOf(B); return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); };
   const bgOf = el => { for (let p = el; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.backgroundImage !== 'none') return null; const m = s.backgroundColor.match(/[\d.]+/g); if (m && (m[3] === undefined || +m[3] > 0.9)) return s.backgroundColor; } return 'rgb(255,255,255)'; };
   for (const p of paras.slice(0, 40)) {
     const s = getComputedStyle(p); const fs_ = parseFloat(s.fontSize); const w = p.getBoundingClientRect().width;
@@ -125,7 +129,8 @@ function inspect(mobile) {
     if (perLine > (cjk ? 44 : 88)) er.long_lines.push(desc(p) + ' 약 ' + Math.round(perLine) + '자');
     const lh = s.lineHeight === 'normal' ? 1.2 : parseFloat(s.lineHeight) / fs_;
     if (lh < 1.4) er.tight_lines.push(desc(p) + ' ' + lh.toFixed(2));
-    const bg = bgOf(p); if (bg) { const L1 = lum(s.color), L2 = lum(bg); if (L1 != null && L2 != null) { const cr = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); if (cr < 4.5) er.low_contrast.push(desc(p) + ' ' + cr.toFixed(1) + ':1'); } }
+    const bg = bgOf(p); if (bg) { const op = [...(function* () { for (let q = p; q; q = q.parentElement) yield parseFloat(getComputedStyle(q).opacity); })()].reduce((x, y) => x * y, 1);
+      const F = rgba(s.color); if (F) { F[3] *= op; const cr = contrast(`rgba(${F.join(',')})`, bg); if (cr != null && cr < 4.5) er.low_contrast.push(desc(p) + ' ' + cr.toFixed(1) + ':1'); } }
   }
   // 몸이 편한 화면: 움직임 줄이기 설정을 따르는지 · 자동 재생 영상
   // 계속 도는 움직임 수 — 바깥에서 「움직임 줄이기」를 켠 뒤 다시 세어 실제로 멈추는지 본다
