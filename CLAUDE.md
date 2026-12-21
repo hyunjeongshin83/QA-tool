@@ -12,9 +12,12 @@
 |---|---|
 | `claude-qa/db/*.csv` | Claude QA DB — 점검 대상, 과거 버그 패턴, 점검 항목, 대표님 디자인 선호, 디자인 리서치 기록, 실행 결과 |
 | `claude-qa/run_qa.mjs` | 공개 화면을 390·768·1366px 로 열어 기계로 재는 점검기 (읽기만 함) |
-| `claude-qa/reports/` | 실행 보고 (`latest.md` 가 가장 최근) |
+| `claude-qa/crawl.mjs` | 사이트를 페이지 트리로 따라가며 모으고 목적(상품·양식·앱·안내 등)을 자동으로 알아본 뒤 목적별 UX·인체공학 기준으로 재는 수집기 (읽기만 함) |
+| `claude-qa/db/sites.csv` · `purpose_rules.csv` · `page_tree.csv` | 수집할 사이트 · 목적별 기준 · 최신 페이지 트리 |
+| `claude-qa/reports/` | 실행 보고 (`latest.md` 화면 점검, `latest_tree.md` 페이지 트리가 가장 최근) |
 | `.claude/skills/ux-qa/` | 「QA 한 바퀴」 절차 |
-| `.claude/skills/design-research/` | 「최신 디자인 찾아 선호에 맞춰 고치기」 절차 |
+| `.claude/skills/design-research/` | 「최신 디자인·테스트 기법 찾아 선호에 맞춰 고치기」 절차 |
+| `.claude/skills/page-tree-ux/` | 「페이지 트리 → 목적 인식 → 목적별 개선」 절차 |
 | `assets/`, `server/`, `tools/fixes/` | 기존 QA Kit · fixes.py (손대지 않음, 고칠 때는 README 규칙대로) |
 
 ## QA 한 바퀴 (요약 — 자세한 것은 스킬)

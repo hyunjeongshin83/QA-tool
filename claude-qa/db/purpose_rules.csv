@@ -1,0 +1,9 @@
+purpose,뜻,알아보는 신호,이 목적에서 중요한 것,점검 기준,근거
+shop_product,상품을 보고 사는 화면,가격(원·₩) · 구매/장바구니 단추 · 상품 이미지 · itemprop=price,가격·구매 단추가 첫 두 화면 안 · 배송비 안내 · 엄지 닿는 곳의 구매 단추,price_fold<=2 · buy_fold<=2 · shipping_note · buy_in_thumb(휴대폰),R01 R02 R04
+shop_list,상품 목록·몰 첫 화면,가격 여러 개 · 상품 카드 반복,상품 카드 전체가 눌림 · 가격이 카드마다 보임 · 첫 화면에 상품,card_tap · price_fold<=1,R01 R04
+form,입력·신청·설문,보이는 입력칸 3개 이상 · form,칸 수 줄이기(12개 안팎) · 입력칸 16px · 칸 이름 · 오류 안내,form_fields<=12 · input>=16px · 라벨,R04 R06
+tool_app,기록·계산하는 앱 화면,버튼·입력이 많고 글은 적음 · canvas · 탭,자주 쓰는 단추가 아래쪽(엄지) · 44px 터치 · 상태 안내,primary_in_thumb · tap>=44,R02 R03
+guide_doc,안내·강의·문서,긴 본문 · 제목 여러 개 · 순서 목록·코드,한 줄 길이(한글 40자 안팎) · 줄 간격 1.5 · 제목으로 훑기,line_len · line_height>=1.4 · heading_gap,R05 R07
+landing,소개·첫 화면,큰 제목 · 섹션 반복 · 행동 단추 몇 개,첫 화면에 무엇·누구를 위한지 · 주 행동 단추 첫 화면 · 가짜 바닥 없음,h1_fold==1 · cta_fold==1,R01
+research,연구·보고 자료,표·그림·참고문헌·PDF 링크,표가 휴대폰에서 넘치지 않음 · 그림 설명 · 출처,overflow==0 · img_alt,R05
+contact,문의·연락,mailto·tel·textarea,연락 방법 첫 화면 · 동의 안내,contact_fold==1 · consent,R04
