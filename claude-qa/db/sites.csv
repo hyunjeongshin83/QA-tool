@@ -1,5 +1,5 @@
 id,name,start_url,scope,max_pages,viewports,auto_fix,notes
-S01,MedIT 홈페이지·개발 창구,https://hyunjeongshin83.github.io/medit-homepage/,https://hyunjeongshin83.github.io/medit-homepage/,30,390|1366,dev-desk=yes; 나머지=ask,개발 창구(dev-desk/)는 대표님 규칙(2026-12-19)대로 고침·병합·공개. 회사 소개 쪽은 모양 바뀌면 질문
+S01,MedIT 홈페이지·개발 창구,https://hyunjeongshin83.github.io/medit-homepage/|https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,https://hyunjeongshin83.github.io/medit-homepage/,40,390|1366,dev-desk=yes; 나머지=ask,개발 창구(dev-desk/)는 대표님 규칙(2026-12-19)대로 고침·병합·공개. 회사 소개 쪽은 모양 바뀌면 질문
 S02,금연노트,https://hyunjeongshin83.github.io/SmokeFreeNote/,https://hyunjeongshin83.github.io/SmokeFreeNote/,15,390|1366,ask,건강 문구 변경은 질문
 S03,금주노트,https://hyunjeongshin83.github.io/NonAlcoholNote/,https://hyunjeongshin83.github.io/NonAlcoholNote/,15,390|1366,ask,
 S04,NPCC 연구 허브,https://hyunjeongshin83.github.io/npcc-research-hub/,https://hyunjeongshin83.github.io/npcc-research-hub/,15,390|1366,ask,공개 게시는 대표님 확인 뒤

@@ -89,12 +89,17 @@ function inspect(mobile) {
   };
 
   // 첫 화면·스크롤 (R01)
+  // 화면 낭독기용으로만 숨긴 h1(sr-only)은 제목이 있는 것으로 본다
+  const srH1 = [...document.querySelectorAll('h1')].some(e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+    const shown = e.checkVisibility ? e.checkVisibility({ visibilityProperty: true }) : !!e.getClientRects().length; // 조상이 display:none 이면 낭독기도 못 읽음
+    const srStyle = (cs.clip && cs.clip !== 'auto') || (cs.clipPath && cs.clipPath !== 'none') || (cs.position === 'absolute' && cs.overflow === 'hidden');
+    return shown && srStyle && r.width <= 2 && r.height <= 2 && (e.textContent || '').trim(); });
   const h1 = [...document.querySelectorAll('h1')].filter(vis).sort((a, b) => absTop(a) - absTop(b))[0] || null; // 보이는 h1 중 가장 위
   const primaryRe = /(시작|신청|문의|구매|장바구니|다운로드|등록|참여|질문|만들기|열기|바로|start|apply|contact|get|try|sign|download|join)/i;
   const prim = actions.filter(a => primaryRe.test(txt(a)) && txt(a).length <= 24);
   const ux = {
     screens: +(H / VH).toFixed(1),
-    h1_fold: h1 ? screenOf(h1) : 0,
+    h1_fold: h1 ? screenOf(h1) : 0, h1_sr: srH1,
     cta_fold: prim.length ? Math.min(...prim.map(screenOf)) : 0,
     price_fold: 0, buy_fold: buy.length ? Math.min(...buy.map(screenOf)) : 0,
     contact_fold: (() => { const c = [...document.querySelectorAll('a[href^="mailto:" i],a[href^="tel:" i]')].filter(vis); return c.length ? Math.min(...c.map(screenOf)) : 0; })(),
@@ -122,13 +127,19 @@ function inspect(mobile) {
   // 반투명 글자는 배경과 섞어서 대비를 잰다(rgba(0,0,0,.1) 글자는 흰 바탕에서 거의 안 보임)
   const contrast = (fg, bg) => { const F = rgba(fg), B = rgba(bg); if (!F || !B) return null; const a = F[3];
     const mix = [0, 1, 2].map(i => F[i] * a + B[i] * (1 - a)); const L1 = lumOf(mix), L2 = lumOf(B); return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); };
+  // 배경색을 조상에서 못 찾았을 때: 글 뒤에 그림·영상·배경 그림이 깔려 있으면 실제 배경을 알 수 없으므로 대비를 재지 않음
+  const behindMedia = el => { const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 20);
+    if (y < 0 || y > innerHeight) { el.scrollIntoView({ block: 'center' }); }
+    const r2 = el.getBoundingClientRect(); const stack = document.elementsFromPoint(r2.left + r2.width / 2, r2.top + Math.min(r2.height / 2, 20));
+    const i = stack.indexOf(el); const res = stack.slice(i + 1).some(b => /^(IMG|VIDEO|CANVAS|PICTURE|svg)$/i.test(b.tagName) || getComputedStyle(b).backgroundImage !== 'none');
+    scrollTo(0, 0); return res; };
   // 배경: 반투명 판은 아래 배경과 차례로 섞는다. 배경 그림이 있으면 재지 않음(null)
-  const bgOf = el => { const layers = []; let base = [255, 255, 255];
+  const bgOf = el => { const layers = []; let base = [255, 255, 255], found = false;
     for (let p = el; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.backgroundImage !== 'none') return null;
       const m = s.backgroundColor.match(/[\d.]+/g); if (!m) continue; const a = m[3] === undefined ? 1 : +m[3]; if (a === 0) continue;
-      if (a >= 1) { base = [+m[0], +m[1], +m[2]]; break; } layers.push([+m[0], +m[1], +m[2], a]); }
+      found = true; if (a >= 1) { base = [+m[0], +m[1], +m[2]]; break; } layers.push([+m[0], +m[1], +m[2], a]); }
     for (const [r, g, b, a] of layers.reverse()) base = [r * a + base[0] * (1 - a), g * a + base[1] * (1 - a), b * a + base[2] * (1 - a)];
-    return `rgb(${base.map(Math.round).join(',')})`; };
+    return { color: `rgb(${base.map(Math.round).join(',')})`, guessed: !found }; };
   for (const p of paras.slice(0, 40)) {
     const s = getComputedStyle(p); const fs_ = parseFloat(s.fontSize); const w = p.getBoundingClientRect().width;
     const t = p.innerText || ''; const cjk = (t.match(/[\u3131-\uD79D\u4E00-\u9FFF]/g) || []).length / Math.max(1, t.replace(/\s/g, '').length) > 0.3;
@@ -136,8 +147,8 @@ function inspect(mobile) {
     if (perLine > (cjk ? 44 : 88)) er.long_lines.push(desc(p) + ' 약 ' + Math.round(perLine) + '자');
     const lh = s.lineHeight === 'normal' ? 1.2 : parseFloat(s.lineHeight) / fs_;
     if (lh < 1.4) er.tight_lines.push(desc(p) + ' ' + lh.toFixed(2));
-    const bg = bgOf(p); if (bg) { const op = [...(function* () { for (let q = p; q; q = q.parentElement) yield parseFloat(getComputedStyle(q).opacity); })()].reduce((x, y) => x * y, 1);
-      const F = rgba(s.color); if (F) { F[3] *= op; const cr = contrast(`rgba(${F.join(',')})`, bg); if (cr != null && cr < 4.5) er.low_contrast.push(desc(p) + ' ' + cr.toFixed(1) + ':1'); } }
+    const bgr = bgOf(p); const bg = bgr && bgr.color; if (bg) { const op = [...(function* () { for (let q = p; q; q = q.parentElement) yield parseFloat(getComputedStyle(q).opacity); })()].reduce((x, y) => x * y, 1);
+      const F = rgba(s.color); if (F && op >= 0.2) { F[3] *= op; const cr = contrast(`rgba(${F.join(',')})`, bg); if (cr != null && cr < 4.5 && !(bgr.guessed && behindMedia(p))) er.low_contrast.push(desc(p) + ' ' + cr.toFixed(1) + ':1'); } }
   }
   // 몸이 편한 화면: 움직임 줄이기 설정을 따르는지 · 자동 재생 영상
   // 계속 도는 움직임 수 — 바깥에서 「움직임 줄이기」를 켠 뒤 다시 세어 실제로 멈추는지 본다
@@ -163,7 +174,7 @@ function classify(s, url, isRoot) {
     shop_product: (/subscribe|구독/i.test(url) ? 2 : 0) + (s.prices >= 1 && s.prices <= 6 ? (s.buy ? 3 : 1) : 0) + (s.buy ? 4 : 0) + (/product|goods|item|상품/i.test(url) ? 2 : 0),
     shop_list: (s.prices > 6 ? 5 : 0) + (s.buy > 3 ? 1 : 0),
     form: (s.inputs >= 3 ? 3 : 0) + (s.forms ? 2 : 0) + (s.choice >= 4 ? 2 : 0) + (/survey|form|apply|신청|설문|setup/i.test(url) ? 2 : 0),
-    tool_app: (s.buttons >= 8 ? 2 : 0) + (s.canvas ? 3 : 0) + (s.inputs >= 2 && s.paragraphs < 4 ? 2 : 0) + (/app|builder|tool/i.test(url) ? 2 : 0),
+    tool_app: (/cart|wish|member|message|tracking|basket|장바구니/i.test(url) ? 5 : 0) + (s.buttons >= 8 ? 2 : 0) + (s.canvas ? 3 : 0) + (s.inputs >= 2 && s.paragraphs < 4 ? 2 : 0) + (/app|builder|tool/i.test(url) ? 2 : 0),
     guide_doc: (/faq|qna|notice|help|guide|공지|안내/i.test(url) ? 3 : 0) + (s.paragraphs >= 8 ? 3 : 0) + (s.headings >= 5 ? 2 : 0) + (s.codes >= 2 ? 2 : 0) + (s.ols ? 1 : 0) + (/guide|doc|c0\d|lesson|intro|setup/i.test(url) ? 1 : 0),
     landing: (isRoot ? 3 : 0) + (s.sections >= 3 ? 2 : 0) + (s.headings >= 3 && s.paragraphs < 12 ? 2 : 0) + (/\/$/.test(url) ? 2 : 0),
     research: (s.tables ? 2 : 0) + (s.pdf ? 2 : 0) + (s.cites ? 3 : 0) + (/research|paper|report|hub/i.test(url) ? 2 : 0),
@@ -178,7 +189,7 @@ function classify(s, url, isRoot) {
 function findings(purpose, m, mobile) {
   const f = []; const u = m.ux, e = m.er;
   const add = (k, msg, w) => f.push({ k, msg, w });
-  if (['landing', 'shop_list', 'shop_product', 'tool_app', 'form'].includes(purpose) && u.h1_fold !== 1) add('h1_fold', u.h1_fold ? `큰 제목이 ${u.h1_fold}번째 화면에 처음 나옴` : '큰 제목(h1) 없음', 6);
+  if (['landing', 'shop_list', 'shop_product', 'tool_app', 'form'].includes(purpose) && u.h1_fold !== 1 && !(u.h1_sr && !u.h1_fold)) add('h1_fold', u.h1_fold ? `큰 제목이 ${u.h1_fold}번째 화면에 처음 나옴` : '큰 제목(h1) 없음', 6);
   if (purpose === 'landing' && u.cta_fold !== 1) add('cta_fold', u.cta_fold ? `주 행동 단추가 ${u.cta_fold}번째 화면` : '주 행동 단추를 못 찾음', 6);
   if (purpose === 'shop_product') {
     if (!u.price_fold || u.price_fold > 2) add('price_fold', u.price_fold ? `가격이 ${u.price_fold}번째 화면` : '가격을 못 찾음', 8);
@@ -210,8 +221,8 @@ const all = [];
 for (const site of sites) {
   const cap = MAX || Number(site.max_pages) || 20;
   const vps = site.viewports.split('|').map(Number);
-  const queue = [{ url: normalize(site.start_url, site.scope) || site.start_url, parent: '', depth: 0 }];
-  const seen = new Set([queue[0].url]); const perPath = new Map(); const pages = [];
+  const queue = site.start_url.split('|').filter(Boolean).map(u => ({ url: normalize(u, site.scope) || u, parent: '', depth: 0 }));
+  const seen = new Set(queue.map(q => q.url)); const perPath = new Map(); const pages = [];
   while (queue.length && pages.length < cap) {
     const node = queue.shift(); const rec = { site: site.id, url: node.url, parent: node.parent, depth: node.depth, views: {} };
     for (const vp of vps) {
@@ -221,6 +232,8 @@ for (const site of sites) {
         const resp = await page.goto(toLocal(node.url), { waitUntil: 'networkidle2', timeout: 40000 });
         if (!resp || resp.status() >= 400) throw new Error('HTTP ' + (resp ? resp.status() : '응답 없음'));
         await new Promise(r => setTimeout(r, 2500));
+        // 스크롤해야 나타나는 글(서서히 나타나기)·늦게 뜨는 그림을 먼저 띄우고 맨 위로 돌아옴
+        await page.evaluate(async () => { const H = document.documentElement.scrollHeight; for (let y = 0; y < H && y < 60000; y += innerHeight * 0.8) { scrollTo(0, y); await new Promise(r => setTimeout(r, 120)); } scrollTo(0, 0); await new Promise(r => setTimeout(r, 600)); });
         await page.evaluate(`window.countLoops = ${countLoops.toString()}`);
         const m = await page.evaluate(inspect, VIEW[vp].isMobile);
         m.status = resp ? resp.status() : 0;

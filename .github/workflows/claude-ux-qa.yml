@@ -12,6 +12,7 @@ on:
       only: { description: '일부만 (예: T01,T08)', required: false, default: '' }
       research: { description: '디자인 리서치도 돌리기', type: boolean, default: false }
       crawl: { description: '페이지 트리 수집도 돌리기', type: boolean, default: false }
+      sites: { description: '수집할 사이트만 (예: S01,S05)', required: false, default: '' }
 permissions:
   contents: write
   issues: write
@@ -54,7 +55,7 @@ jobs:
       - name: 수집기 준비
         run: npm i --no-save --no-audit --no-fund puppeteer@24
       - name: 페이지 트리 수집·목적별 점검 (읽기만)
-        run: node claude-qa/crawl.mjs
+        run: node claude-qa/crawl.mjs ${{ inputs.sites && format('--sites {0}', inputs.sites) || '' }}
       - name: 결과를 DB에 쌓기
         run: |
           git config user.name "claude-qa-bot"
