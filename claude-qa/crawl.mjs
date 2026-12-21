@@ -108,7 +108,7 @@ function inspect(mobile) {
   // 엄지 영역 (R02): 휴대폰에서 주 행동 단추가 화면 위 25%에만 있으면 손이 멂. 위 구석의 작은 닫기 단추.
   const er = { far_primary: [], corner_close: [], tap24: [], long_lines: [], tight_lines: [], low_contrast: [], motion_no_reduce: [], autoplay_video: [], form_fields: 0, numeric_no_inputmode: [] };
   if (mobile) {
-    const firstScreen = [...buy, ...prim].filter(a => { const r = a.getBoundingClientRect(); return r.top + scrollY < VH; });
+    const firstScreen = [...new Set([...buy, ...prim])].filter(a => !inChrome(a)).filter(a => { const r = a.getBoundingClientRect(); return r.top + scrollY < VH; });
     if (firstScreen.length && firstScreen.every(a => a.getBoundingClientRect().bottom < VH * 0.25) && !buy.concat(prim).some(a => ['fixed', 'sticky'].includes(getComputedStyle(a).position) || a.closest('[style*=fixed],footer'))) er.far_primary.push(firstScreen.slice(0, 3).map(a => '"' + txt(a).slice(0, 14) + '"').join(' '));
     for (const b of actions) { const r = b.getBoundingClientRect(); if (r.top < VH * 0.15 && (r.left < 60 || r.right > VW - 60) && /^(×|✕|x|닫기|close)$/i.test(txt(b)) && (r.width < 44 || r.height < 44)) er.corner_close.push(desc(b) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); }
   }
