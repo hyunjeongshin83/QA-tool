@@ -20,3 +20,7 @@ C18,병합 뒤,공개 주소를 실제로 열어 바뀐 곳 확인(390·1366),ru
 C19,메일,보내기 전 초안을 다시 읽어 태그가 글자로 보이지 않는지 · 명함 표가 있는지,rule,—,B25·B26
 C20,공개 저장소,열쇠·토큰·계정·참여자 정보·비공개 일정은 이 저장소에 쓰지 않음,rule,—,QA-tool #1
 C21,새 Web API,새 표준 API(View Transitions·Scroll-driven·Popover·Speculation Rules 등)를 쓰는 화면은 지원 확인(feature detection)과 폴백이 있는지 · 움직임은 prefers-reduced-motion 에서 멈추는지,rule,—,web_apis.csv · WEB-APIS.md
+C22,쪽 길이·접기,"휴대폰 15장·PC 8장 넘는 쪽은 법령·데모·면책처럼 참고 성격 설명을 ""자세히 보기""로 접기(글은 지우지 않음) · 주 행동과 핵심 설명은 펼친 채 · 접힌 곳 안을 가리키는 링크는 펼쳐서 보여 주기",auto+llm,휴대폰 15장 · PC 8장,대표님 2026-12-24 · PRO-PATTERNS P04·P05·P07 · 홈페이지 PR 95
+C23,화면 기계 평가,"첫 화면 복잡도(공간 분할)·글 묶음·여백·색감·가림·주 단추를 재고 100점에서 깎기",auto,90점 이상,VISUAL-EVAL.md · Reinecke CHI 2013
+C24,LLM 화면 평가,"찍은 화면을 LLM이 직접 보고 배치·색 대비·글 읽기·단추·배우기 쉬움 5갈래로 비평·점수",llm,전체 8점 이상,prompts/llm_visual_review.md · UICrit 2024
+C25,접근성 자동 검사,"axe-core 로 critical·serious 위반 수 세기",auto,0건,api_catalog A01

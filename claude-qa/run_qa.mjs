@@ -40,6 +40,7 @@ function readCsv(file) {
 function measure(mobile) {
   const W = document.documentElement.clientWidth;
   const vis = el => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el);
+    if (el.closest('details:not([open])') && !el.closest('summary')) return false; // 닫힌 '자세히 보기' 안은 안 보임(B31)
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && parseFloat(s.opacity) > 0.05; };
   const desc = el => (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '')).slice(0, 80);
   const label = el => (el.getAttribute('aria-label') || el.innerText || el.value || el.title || (el.querySelector('img') && el.querySelector('img').alt) || '').trim().replace(/\s+/g, ' ');

@@ -1,0 +1,8 @@
+id,name,kind,status,cost,needs_key,license,url,popularity,source,last_checked,notes
+A01,axe-core,npm,enabled,free,no,MPL-2.0,https://github.com/dequelabs/axe-core,,직접 넣음 2026-12-24,2026-12-24,visual_eval.mjs 가 화면마다 접근성 위반(critical·serious) 수를 셈. 설치만 하면 됨(npm i axe-core)
+A02,lighthouse,npm,candidate,free,no,Apache-2.0,https://github.com/GoogleChrome/lighthouse,,직접 넣음 2026-12-24,2026-12-24,내 컴퓨터·CI에서 무료로 성능·접근성·SEO 점수. 한 쪽에 20~40초라 하루 1번만 권장 · 켜기 전 Claude 검토
+A03,pa11y,npm,candidate,free,no,LGPL-3.0,https://github.com/pa11y/pa11y,,직접 넣음 2026-12-24,2026-12-24,axe-core 와 겹침. 필요하면 켬
+A04,W3C Nu HTML Checker,web-api,candidate,free,no,MIT,https://validator.w3.org/nu/,,직접 넣음 2026-12-24,2026-12-24,HTML 문법 검사. 외부 서비스라 하루 몇 번만 · 쪽 내용이 W3C로 보내짐(공개 화면만)
+A05,Google PageSpeed Insights API,web-api,needs-approval,free-with-key,yes,—,https://developers.google.com/speed/docs/insights/v5/get-started,,직접 넣음 2026-12-24,2026-12-24,무료지만 API 키 필요 · 대표님 허락 후 비밀값 PSI_API_KEY 로만 읽음 · 지금은 부르지 않음
+A06,Applitools Eyes,service,not-used,paid,yes,—,https://applitools.com/,,직접 넣음 2026-12-24,2026-12-24,유료 시각 비교 서비스 · 가격은 회사 문의(확인 못 함) · 부르지 않음
+A07,Percy (BrowserStack),service,not-used,paid,yes,—,https://percy.io/,,직접 넣음 2026-12-24,2026-12-24,유료 시각 비교 서비스 · 무료 구간 있다고 알려졌으나 확인 못 함 · 부르지 않음
