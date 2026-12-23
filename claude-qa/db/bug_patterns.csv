@@ -29,3 +29,7 @@ B27,NPCC 허브,2026-12-15,휴대폰 화면,배경 그림·히어로 여백이 �
 B28,공통,2026-12-15~17,점검 환경,원격 브라우저 최소 폭이 500px라 390px를 못 봄 · Playwright 브라우저 내려받기 막힘,점검 환경 한계,로컬 puppeteer 크롬으로 390px 확인,notes,env
 B29,개발 창구,2026-12-20,PC 메뉴 숨김,1366px에서 위 메뉴 21개 중 뒤쪽 12개가 옆으로 숨어 있고 넘겨 볼 표시가 없음 · 휴대폰 메뉴 눌림 높이 40px,overflow-x:auto 줄을 PC에서도 그대로 씀(휠로는 안 넘어감),오른쪽 흐림 + › 단추(끝에서 ‹) + 휠로 옆 이동 · 링크 min-height 44px,medit-homepage PR 60 (병합·공개 확인),hidden_menu
 B30,개발 창구,2026-12-20,아이폰 확대,앱 만들기·C04 실습 키트 입력칸 13~15px라 누르면 화면이 확대됨 · 앱 만들기 위 단추 34px,휴대폰 글씨 기준 없음,860px 이하 입력칸 16px · 위 단추 44px,medit-homepage PR 61,small_input
+B31,QA-tool,2026-12-24,점검기 거짓 경고,"닫힌 ""자세히 보기"" 안 링크를 ""이름 없는 단추""로 셈",닫힌 details 안은 글이 그려지지 않아 innerText 가 빔,run_qa·visual_eval 의 vis 에서 닫힌 details 안을 뺌,QA-tool PR,unnamed
+B32,MedIT 홈페이지,2026-12-24,휴대폰 첫 화면,카카오·챗봇·소리 단추(fixed)가 첫 화면 '솔루션 알아보기' 단추를 가림,떠 있는 단추가 첫 화면부터 보임,600px 이하에서 320px 넘게 내려가면 보이게,medit-homepage PR 94,visual_eval covered
+B33,MedIT 홈페이지,2026-12-24,통계 숫자,스크롤 감지가 안 되면 '0명' '0건'으로 보임,data-t 칸 기본 글자가 0,기본 글자를 실제 값으로,medit-homepage PR 94,llm
+B34,MedIT 홈페이지,2026-12-24,쪽 길이,휴대폰 화면 약 47장 길이,법령·데모 설명이 모두 펼쳐짐,"""자세히 보기""로 접기(47→34장)",medit-homepage PR 95,visual_eval screens

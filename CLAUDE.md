@@ -14,6 +14,10 @@
 | `claude-qa/run_qa.mjs` | 공개 화면을 390·768·1366px 로 열어 기계로 재는 점검기 (읽기만 함) |
 | `claude-qa/crawl.mjs` | 사이트를 페이지 트리로 따라가며 모으고 목적(상품·양식·앱·안내 등)을 자동으로 알아본 뒤 목적별 UX·인체공학 기준으로 재는 수집기 (읽기만 함) |
 | `claude-qa/db/sites.csv` · `purpose_rules.csv` · `page_tree.csv` | 수집할 사이트 · 목적별 기준 · 최신 페이지 트리 |
+| `claude-qa/visual_eval.mjs` · `VISUAL-EVAL.md` | 화면 평가(이미징 평가): 첫 화면 복잡도·여백·색감·가림·쪽 길이·접근성(axe-core)을 재는 무료 점검기와 근거 |
+| `claude-qa/prompts/llm_visual_review.md` | LLM이 찍은 화면을 직접 보고 5갈래로 비평·점수 매기는 프롬프트 |
+| `claude-qa/api_scout.mjs` · `db/api_catalog.csv` | 무료 점검 도구·API를 찾아 목록을 갱신(켜지는 않음 · 키·돈 드는 것은 대표님 허락 전에 부르지 않음) |
+| `claude-qa/FIX-LOOP.md` · `PRO-PATTERNS.md` · `db/pro_patterns.csv` | 고치기 전 보관·끝까지 고치는 순서 · 전문 디자인 시스템에서 가져온 기준 |
 | `claude-qa/reports/` | 실행 보고 (`latest.md` 화면 점검, `latest_tree.md` 페이지 트리가 가장 최근) |
 | `.claude/skills/ux-qa/` | 「QA 한 바퀴」 절차 |
 | `.claude/skills/design-research/` | 「최신 디자인·테스트 기법 찾아 선호에 맞춰 고치기」 절차 |

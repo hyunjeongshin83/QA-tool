@@ -29,14 +29,16 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - name: 점검기 준비
-        run: npm i --no-save --no-audit --no-fund puppeteer@24
+        run: npm i --no-save --no-audit --no-fund puppeteer@24 axe-core@4
       - name: 공개 화면 점검 (읽기만)
         run: node claude-qa/run_qa.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+      - name: 화면 평가(이미징 평가, 무료 · 읽기만)
+        run: node claude-qa/visual_eval.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
       - name: 결과를 DB에 쌓기
         run: |
           git config user.name "claude-qa-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add claude-qa/db/qa_runs.csv claude-qa/reports/latest.md claude-qa/reports/run_*.md
+          git add claude-qa/db/qa_runs.csv claude-qa/db/visual_runs.csv claude-qa/reports/latest.md claude-qa/reports/visual_latest.md claude-qa/reports/run_*.md
           git diff --cached --quiet || git commit -m "claude-qa: 점검 결과 $(date -u +%F)"
           git pull --rebase --autostash && git push
       - name: 스크린샷 보관 (14일)
@@ -90,6 +92,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
             .claude/skills/ux-qa/SKILL.md 의 3·5·6단계를 하세요.
+            claude-qa/reports/visual_latest.md 와 화면 사진은 claude-qa/prompts/llm_visual_review.md 를 따라 직접 보고 판단해 claude-qa/reports/llm_visual_latest.md 에 씁니다(사진이 없으면 visual_eval.mjs 를 돌려 만듦).
             claude-qa/reports/latest.md 의 세부를 보고 거짓 경고를 가려 run_qa.mjs 를 고치고,
             진짜 문제 중 bug_patterns.csv 에 없는 것은 한 줄씩 더하세요.
             앱 저장소는 이 실행에서 고치지 않습니다(권한 없음). 고칠 것은 QA-tool 이슈 하나에
@@ -104,6 +107,17 @@ jobs:
     env: { HAS_TOKEN: '${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '''' }}' }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: 무료 점검 도구·API 찾기 (목록만 갱신, 켜지 않음)
+        env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: |
+          node claude-qa/api_scout.mjs
+          git config user.name "claude-qa-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add claude-qa/db/api_catalog.csv
+          git diff --cached --quiet || git commit -m "claude-qa: 도구·API 목록 $(date -u +%F)"
+          git pull --rebase --autostash && git push
       - name: 선호형 디자인 리서치
         if: env.HAS_TOKEN == 'true'
         uses: anthropics/claude-code-action@v1
@@ -112,5 +126,8 @@ jobs:
           prompt: |
             .claude/skills/design-research/SKILL.md 를 따라 이번 주 주제 하나를 고르고 리서치하세요.
             research_log.csv 에 기록하고, 반영 후보는 QA-tool 이슈 「[디자인] 이번 주 후보」로 올립니다.
+            이어서 claude-qa/db/api_catalog.csv 의 새 candidate 를 README·라이선스·사용량으로 살펴 쓸 만한 것을 같은 이슈에 적습니다.
+            무료(cost=free, needs_key=no)이고 라이선스가 맞는 것만 켜기 PR 을 만들 수 있고, 키·돈이 드는 것은 부르지 말고 금액만 적습니다.
+            최신 홈페이지 디자인 흐름(웹 검색)도 한 줄 이상 research_log.csv 에 더합니다.
             앱 저장소는 이 실행에서 고치지 않습니다. 실제로 읽은 페이지 주소만 쓰고, 못 찾은 것은 「확인 못 함」.
           claude_args: '--allowedTools "Bash,Read,Edit,Write,Glob,Grep,WebSearch,WebFetch"'
