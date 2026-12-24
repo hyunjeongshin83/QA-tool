@@ -100,12 +100,15 @@ function measure(mobile) {
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       let hitH = 0, hitW = 0;
       for (let d = -30; d <= 30; d += 2) {
-        const a = document.elementFromPoint(cx, cy + d); if (a && (a === el || el.contains(a))) hitH += 2;
-        const b = document.elementFromPoint(cx + d, cy); if (b && (b === el || el.contains(b))) hitW += 2;
+        // 체크박스·라디오를 감싼 label 을 눌러도 켜지므로 label 도 눌림 영역으로 셈(B35)
+        const lab = el.closest('label') || (el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]'));
+        const hit = t => t && (t === el || el.contains(t) || (lab && (t === lab || lab.contains(t))));
+        const a = document.elementFromPoint(cx, cy + d); if (hit(a)) hitH += 2;
+        const b = document.elementFromPoint(cx + d, cy); if (hit(b)) hitW += 2;
       }
-      if (cy > 0 && cy < innerHeight && (hitH < 44 || hitW < 44)) out.small_tap.push(desc(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' "' + label(el).slice(0, 20) + '"');
+      /* 화면 가장자리에 걸친 것은 재지 않음(B35) */ if (r.top >= 30 && r.bottom <= innerHeight - 30 && (hitH < 44 || hitW < 44)) out.small_tap.push(desc(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' "' + label(el).slice(0, 20) + '"');
     }
-    let clipped = false; for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const ox = getComputedStyle(p).overflowX; if (ox !== 'visible') { const pr = p.getBoundingClientRect(); if (r.left < pr.left - 1 || r.right > pr.right + 1) { clipped = true; break; } } }
+    let clipped = false; for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const ps = getComputedStyle(p); if (ps.overflowX !== 'visible' || ps.overflowY !== 'visible') { const pr = p.getBoundingClientRect(); /* 스크롤 상자 밖으로 밀려난 것은 '가림'이 아님(B36) */ if (r.left < pr.left - 1 || r.right > pr.right + 1 || r.top < pr.top - 1 || r.bottom > pr.bottom + 1) { clipped = true; break; } } }
     if (!clipped && r.top >= 0 && r.bottom <= innerHeight) {
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       if (top && top !== el && !el.contains(top) && !top.contains(el)) {
