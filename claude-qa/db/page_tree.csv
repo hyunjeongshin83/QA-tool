@@ -1,41 +1,53 @@
 site,url,parent,depth,clicks_from_start,purpose,confidence,title,last_seen,screens_390,score_390,score_1366
-S01,https://hyunjeongshin83.github.io/medit-homepage/,,0,0,landing,0.21,MedIT — 메디신 테크놀로지 플랫폼 · 복약 관리 플랫폼 (약사 검토 설계 중 · 데모),2026-12-21,46.8,91,74
-S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,,0,0,guide_doc,0.27,MedIT 개발 창구,2026-12-21,25.5,98,93
-S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/builder.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,form,0.28,MedIT 앱 만들기 챗봇,2026-12-21,1.1,94,94
-S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/c04-lecture.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,guide_doc,0.33,C04 바이브코딩 기초 · 클릭 강의,2026-12-21,1,100,98
-S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/c04.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,guide_doc,0.35,바이브코딩 기초 실습 키트 · MedIT 개발 창구,2026-12-21,24.5,99,95
+S01,https://hyunjeongshin83.github.io/medit-homepage/,,0,0,landing,0.23,MedIT — 메디신 테크놀로지 플랫폼 · 복약 관리 플랫폼 (약사 검토 설계 중 · 데모),2026-12-24,23.8,94,79
+S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,,0,0,guide_doc,0.27,숙명 바이브 Rx 개발 창구,2026-12-24,16.7,100,100
+S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/?chat=1,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/issues.html,2,2,guide_doc,0.32,숙명 바이브 Rx 개발 창구,2026-12-24,16.8,100,100
+S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/books.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,guide_doc,0.38,요즘 바이브코딩 책 | 숙명 바이브 Rx 개발 창구,2026-12-24,6.6,100,99
+S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/builder.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,form,0.25,앱 만들기 챗봇,2026-12-24,1.2,94,94
+S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/c04-lecture.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,guide_doc,0.33,C04 바이브코딩 기초 · 클릭 강의,2026-12-24,1,100,98
+S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/c04.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,guide_doc,0.35,바이브코딩 기초 실습 키트 · 숙명 바이브 Rx 개발 창구,2026-12-24,24.9,99,95
+S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/devknow.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,guide_doc,0.56,개발 지식: 바이브코딩 기초 | 숙명 바이브 Rx 개발 창구,2026-12-24,3.4,100,95
 S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/downloads/build.yml,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,research,1,,2026-12-21,1,100,100
 S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/downloads/claude.yml,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/setup.html,2,2,research,1,,2026-12-21,1,100,100
 S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/downloads/medit-question.yml,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/setup.html,2,2,research,1,,2026-12-21,1,100,100
 S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/downloads/medit-review.yml,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/setup.html,2,2,research,1,,2026-12-21,1,100,100
-S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/en.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,guide_doc,0.43,MedIT Dev Desk (English),2026-12-21,5.2,100,95
-S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/issues.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,guide_doc,0.4,이슈 등록 매뉴얼 | MedIT 개발 창구,2026-12-21,7.6,98,93
-S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/setup.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,form,0.38,개발 시작 전 GitHub 세팅 카드 | MedIT 개발 창구,2026-12-21,12,93,93
-S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/survey.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,form,0.43,숙명 바이브 Rx(가칭) 2027 운영 방향과 설문 | MedIT 개발 창구,2026-12-21,8,93,93
-S01,https://hyunjeongshin83.github.io/medit-homepage/medit-app-dark.html,https://hyunjeongshin83.github.io/medit-homepage/,1,1,tool_app,0.4,MedIT — 복약 관리 시스템,2026-12-21,5.8,100,100
-S01,https://hyunjeongshin83.github.io/medit-homepage/medit-en.html,https://hyunjeongshin83.github.io/medit-homepage/,1,1,guide_doc,0.27,MedIT — Digital Medication Management Platform,2026-12-21,32,98,87
-S01,https://hyunjeongshin83.github.io/medit-homepage/medit-install.html,https://hyunjeongshin83.github.io/medit-homepage/medit-tech.html,2,2,tool_app,0.3,MedIT PnP 설치,2026-12-21,1.5,98,98
-S01,https://hyunjeongshin83.github.io/medit-homepage/medit-patient.html,https://hyunjeongshin83.github.io/medit-homepage/,1,1,tool_app,0.33,MedIT — 나의 복약,2026-12-21,1,94,94
-S01,https://hyunjeongshin83.github.io/medit-homepage/medit-tech.html,https://hyunjeongshin83.github.io/medit-homepage/,1,1,guide_doc,0.32,MedIT 기술 자료 — PnP 아키텍처 · 설치 흐름,2026-12-21,54.4,98,83
-S05,https://shop.chewgumi.com/,,0,0,landing,0.22,CHEWGUMI | 한입에 건강을 더하다,2026-12-21,13.2,81,83
-S05,https://shop.chewgumi.com/?line=doit,https://shop.chewgumi.com/notice.html,2,2,shop_list,0.19,CHEWGUMI | 한입에 건강을 더하다,2026-12-21,12.2,85,88
-S05,https://shop.chewgumi.com/?line=travel,https://shop.chewgumi.com/notice.html,2,2,shop_list,0.19,CHEWGUMI | 한입에 건강을 더하다,2026-12-21,12.2,85,88
-S05,https://shop.chewgumi.com/about.html,https://shop.chewgumi.com/,1,1,guide_doc,0.36,브랜드 소개 | CHEWGUMI,2026-12-21,5.6,90,88
-S05,https://shop.chewgumi.com/boards.html,https://shop.chewgumi.com/posts.html,3,3,tool_app,1,게시판 관리 | CHEWGUMI ADMIN,2026-12-21,1,100,100
-S05,https://shop.chewgumi.com/cart.html,https://shop.chewgumi.com/,1,1,tool_app,0.83,장바구니 | CHEWGUMI,2026-12-21,1.1,90,90
-S05,https://shop.chewgumi.com/console.html,https://shop.chewgumi.com/,1,1,tool_app,0.5,관리자 | CHEWGUMI,2026-12-21,1,98,98
-S05,https://shop.chewgumi.com/faq.html,https://shop.chewgumi.com/,1,1,guide_doc,0.38,이용안내 FAQ | CHEWGUMI,2026-12-21,2.5,89,88
-S05,https://shop.chewgumi.com/guide.html,https://shop.chewgumi.com/,1,1,guide_doc,0.5,이용안내 | CHEWGUMI,2026-12-21,3.6,90,85
-S05,https://shop.chewgumi.com/help.html,https://shop.chewgumi.com/console.html,2,2,guide_doc,0.43,도움말 | CHEWGUMI,2026-12-21,1,100,100
-S05,https://shop.chewgumi.com/members.html,https://shop.chewgumi.com/boards.html,4,4,tool_app,0.64,회원 조회 | CHEWGUMI ADMIN,2026-12-21,1,94,98
-S05,https://shop.chewgumi.com/message.html,https://shop.chewgumi.com/boards.html,4,4,tool_app,0.64,메시지 서비스 | CHEWGUMI ADMIN,2026-12-21,1,96,100
-S05,https://shop.chewgumi.com/notice.html,https://shop.chewgumi.com/,1,1,guide_doc,0.75,공지사항 | CHEWGUMI,2026-12-21,1,94,90
-S05,https://shop.chewgumi.com/posts.html,https://shop.chewgumi.com/notice.html,2,2,tool_app,0.5,게시물 관리 | CHEWGUMI ADMIN,2026-12-21,1,98,98
-S05,https://shop.chewgumi.com/privacy.html,https://shop.chewgumi.com/,1,1,guide_doc,0.71,개인정보처리방침 | CHEWGUMI,2026-12-21,13.9,90,85
-S05,https://shop.chewgumi.com/qna.html,https://shop.chewgumi.com/,1,1,guide_doc,1,Q&A | CHEWGUMI,2026-12-21,1.2,94,90
-S05,https://shop.chewgumi.com/reports.html,https://shop.chewgumi.com/,1,1,tool_app,0.27,고객 리포트 | ChewGumi 츄구미,2026-12-21,3.8,90,90
-S05,https://shop.chewgumi.com/review.html,https://shop.chewgumi.com/,1,1,landing,0,후기 | CHEWGUMI,2026-12-21,1.6,94,90
-S05,https://shop.chewgumi.com/subscribe.html,https://shop.chewgumi.com/,1,1,shop_list,0.29,정기구독 | ChewGumi 츄구미,2026-12-21,4.6,90,90
-S05,https://shop.chewgumi.com/terms.html,https://shop.chewgumi.com/,1,1,guide_doc,0.75,이용약관 | CHEWGUMI,2026-12-21,19.1,90,85
-S05,https://shop.chewgumi.com/tracking.html,https://shop.chewgumi.com/,1,1,tool_app,0.78,배송 조회 | CHEWGUMI,2026-12-21,1.2,92,92
-S05,https://shop.chewgumi.com/wish.html,https://shop.chewgumi.com/,1,1,tool_app,0.83,관심상품 | CHEWGUMI,2026-12-21,1,90,90
+S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/en.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,guide_doc,0.43,Vibe Rx Dev Desk (English),2026-12-24,5.5,100,95
+S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/issues.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,guide_doc,0.44,이슈 등록 매뉴얼 | 숙명 바이브 Rx 개발 창구,2026-12-24,12,100,100
+S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/setup.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,form,0.38,개발 시작 전 GitHub 세팅 카드 | 숙명 바이브 Rx 개발 창구,2026-12-24,15.1,100,100
+S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/survey.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,form,0.43,숙명 바이브 Rx(가칭) 2027 운영 방향과 설문 | 숙명 바이브 Rx 개발 창구,2026-12-24,8.6,95,95
+S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/test.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/,1,1,form,0.31,개발자 테스트 | 숙명 바이브 Rx 개발 창구,2026-12-24,4.8,100,100
+S01,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/winfix.html,https://hyunjeongshin83.github.io/medit-homepage/dev-desk/?chat=1,3,3,landing,0.31,윈도우 실행 고침방 | 숙명 바이브 Rx 개발 창구,2026-12-24,1.8,94,99
+S01,https://hyunjeongshin83.github.io/medit-homepage/medit-app-dark.html,https://hyunjeongshin83.github.io/medit-homepage/,1,1,tool_app,0.4,MedIT — 복약 관리 시스템,2026-12-24,5.7,100,100
+S01,https://hyunjeongshin83.github.io/medit-homepage/medit-en.html,https://hyunjeongshin83.github.io/medit-homepage/,1,1,guide_doc,0.27,MedIT — Digital Medication Management Platform,2026-12-24,32.1,94,87
+S01,https://hyunjeongshin83.github.io/medit-homepage/medit-install.html,https://hyunjeongshin83.github.io/medit-homepage/medit-tech.html,2,2,tool_app,0.3,MedIT PnP 설치,2026-12-24,1.5,98,98
+S01,https://hyunjeongshin83.github.io/medit-homepage/medit-patient.html,https://hyunjeongshin83.github.io/medit-homepage/,1,1,tool_app,0.33,MedIT — 나의 복약,2026-12-24,1,94,94
+S01,https://hyunjeongshin83.github.io/medit-homepage/medit-tech.html,https://hyunjeongshin83.github.io/medit-homepage/,1,1,guide_doc,0.32,MedIT 기술 자료 — PnP 아키텍처 · 설치 흐름,2026-12-24,54.6,100,85
+S02,https://hyunjeongshin83.github.io/SmokeFreeNote/,,0,0,landing,0.5,금연노트 · SmokeFree Note,2026-12-24,1.2,94,94
+S02,https://hyunjeongshin83.github.io/SmokeFreeNote/en/,https://hyunjeongshin83.github.io/SmokeFreeNote/,1,1,guide_doc,0.45,SmokeFree Note — English introduction,2026-12-24,1.7,100,100
+S02,https://hyunjeongshin83.github.io/SmokeFreeNote/SmokeFree_app.html,https://hyunjeongshin83.github.io/SmokeFreeNote/,1,1,research,0.36,금연노트 · SmokeFree Note,2026-12-24,1.2,100,99
+S03,https://hyunjeongshin83.github.io/NonAlcoholNote/,,0,0,landing,0.5,알코올 줄이기 · 금주노트,2026-12-24,1.5,94,94
+S03,https://hyunjeongshin83.github.io/NonAlcoholNote/en/,https://hyunjeongshin83.github.io/NonAlcoholNote/,1,1,guide_doc,0.45,NonAlcohol Note — English introduction,2026-12-24,1.8,100,100
+S03,https://hyunjeongshin83.github.io/NonAlcoholNote/NonAlcohol_app.html,https://hyunjeongshin83.github.io/NonAlcoholNote/,1,1,research,0.36,알코올 줄이기 · 금주노트,2026-12-24,1.5,100,99
+S04,https://hyunjeongshin83.github.io/npcc-research-hub/,,0,0,landing,0.47,숙명여자대학교 독극성물질연구센터 · 연구 지식 허브,2026-12-24,3.3,98,98
+S05,https://shop.chewgumi.com/,,0,0,landing,0.22,CHEWGUMI | 한입에 건강을 더하다,2026-12-24,13.2,81,83
+S05,https://shop.chewgumi.com/?line=doit,https://shop.chewgumi.com/notice.html,2,2,shop_list,0.19,CHEWGUMI | 한입에 건강을 더하다,2026-12-24,12.2,85,88
+S05,https://shop.chewgumi.com/?line=travel,https://shop.chewgumi.com/notice.html,2,2,shop_list,0.19,CHEWGUMI | 한입에 건강을 더하다,2026-12-24,12.2,85,88
+S05,https://shop.chewgumi.com/about.html,https://shop.chewgumi.com/,1,1,guide_doc,0.36,브랜드 소개 | CHEWGUMI,2026-12-24,5.6,90,88
+S05,https://shop.chewgumi.com/boards.html,https://shop.chewgumi.com/posts.html,3,3,tool_app,1,게시판 관리 | CHEWGUMI ADMIN,2026-12-24,1,100,100
+S05,https://shop.chewgumi.com/cart.html,https://shop.chewgumi.com/,1,1,tool_app,0.83,장바구니 | CHEWGUMI,2026-12-24,1.1,90,90
+S05,https://shop.chewgumi.com/console.html,https://shop.chewgumi.com/,1,1,tool_app,0.5,관리자 | CHEWGUMI,2026-12-24,1,98,98
+S05,https://shop.chewgumi.com/faq.html,https://shop.chewgumi.com/,1,1,guide_doc,0.38,이용안내 FAQ | CHEWGUMI,2026-12-24,2.5,89,88
+S05,https://shop.chewgumi.com/guide.html,https://shop.chewgumi.com/,1,1,guide_doc,0.5,이용안내 | CHEWGUMI,2026-12-24,3.6,90,85
+S05,https://shop.chewgumi.com/help.html,https://shop.chewgumi.com/console.html,2,2,guide_doc,0.43,도움말 | CHEWGUMI,2026-12-24,1,100,100
+S05,https://shop.chewgumi.com/members.html,https://shop.chewgumi.com/boards.html,4,4,tool_app,0.64,회원 조회 | CHEWGUMI ADMIN,2026-12-24,1,94,98
+S05,https://shop.chewgumi.com/message.html,https://shop.chewgumi.com/boards.html,4,4,tool_app,0.64,메시지 서비스 | CHEWGUMI ADMIN,2026-12-24,1,96,100
+S05,https://shop.chewgumi.com/notice.html,https://shop.chewgumi.com/,1,1,guide_doc,0.75,공지사항 | CHEWGUMI,2026-12-24,1,94,90
+S05,https://shop.chewgumi.com/posts.html,https://shop.chewgumi.com/notice.html,2,2,tool_app,0.5,게시물 관리 | CHEWGUMI ADMIN,2026-12-24,1,98,98
+S05,https://shop.chewgumi.com/privacy.html,https://shop.chewgumi.com/,1,1,guide_doc,0.71,개인정보처리방침 | CHEWGUMI,2026-12-24,13.9,90,85
+S05,https://shop.chewgumi.com/qna.html,https://shop.chewgumi.com/,1,1,guide_doc,1,Q&A | CHEWGUMI,2026-12-24,1.2,94,90
+S05,https://shop.chewgumi.com/reports.html,https://shop.chewgumi.com/,1,1,tool_app,0.27,고객 리포트 | ChewGumi 츄구미,2026-12-24,3.8,90,90
+S05,https://shop.chewgumi.com/review.html,https://shop.chewgumi.com/,1,1,landing,0,후기 | CHEWGUMI,2026-12-24,1.6,94,90
+S05,https://shop.chewgumi.com/subscribe.html,https://shop.chewgumi.com/,1,1,shop_list,0.29,정기구독 | ChewGumi 츄구미,2026-12-24,4.6,90,90
+S05,https://shop.chewgumi.com/terms.html,https://shop.chewgumi.com/,1,1,guide_doc,0.75,이용약관 | CHEWGUMI,2026-12-24,19.1,90,85
+S05,https://shop.chewgumi.com/tracking.html,https://shop.chewgumi.com/,1,1,tool_app,0.78,배송 조회 | CHEWGUMI,2026-12-24,1.2,92,92
+S05,https://shop.chewgumi.com/wish.html,https://shop.chewgumi.com/,1,1,tool_app,0.83,관심상품 | CHEWGUMI,2026-12-24,1,90,90
