@@ -73,7 +73,7 @@ function domMeasure() {
   // C26 접기 방식(최신 표준): 제목을 summary 안에 넣었는지, 하나만 열리는 접기(name)를 썼는지, ::details-content·움직임 줄이기 규칙이 있는지
   let css = ''; for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) css += r.cssText + '\n'; } catch (e) {} }
   const fold_q = { heading_in_summary: [...document.querySelectorAll('summary')].filter(x => x.querySelector('h1,h2,h3,h4,h5,h6,[role=heading]')).length,
-    exclusive: document.querySelectorAll('details[name]').length, details_content: /::details-content/.test(css), reduced_motion: /prefers-reduced-motion/.test(css) };
+    exclusive: document.querySelectorAll('details[name]').length, details_content: /::details-content/.test(css), dc_motion: css.split('}').some(r => /::details-content/.test(r) && /(transition|animation)\s*:\s*(?!none)/.test(r)), reduced_motion: /prefers-reduced-motion/.test(css) };
   return { fold_count, fold_q, screens: +(document.documentElement.scrollHeight / vh).toFixed(1), covered, cta_above_fold: ctas.length, text_groups: blocks.size, image_areas: imgs.length, long_paragraphs: longP, chars: words };
 }
 
@@ -136,7 +136,7 @@ function score(m, vp) {
     if (m.fold_q.heading_in_summary) { const p = Math.min(6, 2 * m.fold_q.heading_in_summary); s -= p; notes.push(`접기 머리(summary) 안에 제목 ${m.fold_q.heading_in_summary}개: 화면 읽기에서 제목으로 못 찾아요 → 제목은 밖에 두기(C26) −${p}`); }
     if (m.fold_q.exclusive) notes.push(`하나만 열리는 접기(name) ${m.fold_q.exclusive}개: 화면 확대 사용자에게 내용이 밀려나요. 꼭 필요한지 LLM 확인(C26)`);
     if (!m.fold_q.details_content) notes.push('접기에 ::details-content(신규 Baseline 2025-09)가 없어 여닫힘이 끊겨요. 덤으로 넣기(C26)');
-    if (m.fold_q.details_content && !m.fold_q.reduced_motion) { s -= 2; notes.push('접기 애니메이션에 움직임 줄이기(prefers-reduced-motion) 설정이 없어요(C26) −2'); }
+    if (m.fold_q.dc_motion && !m.fold_q.reduced_motion) /* 실제로 움직일 때만(리뷰 #54) */ { s -= 2; notes.push('접기 애니메이션에 움직임 줄이기(prefers-reduced-motion) 설정이 없어요(C26) −2'); }
   }
   if (m.axe) { const bad = (m.axe.critical || 0) + (m.axe.serious || 0); if (bad) { const p = Math.min(15, 3 * bad); s -= p; notes.push(`접근성 검사(axe-core) 심각 ${bad}건 −${p}`); } }
   return { score: Math.max(0, s), notes };
