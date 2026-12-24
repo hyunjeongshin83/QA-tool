@@ -1,1 +1,1 @@
-run_at,id,vp,score,screens,covered,cta_above_fold,leaves_per_10k_px,text_groups,image_areas,whitespace,colorfulness,edge_density,long_paragraphs
+run_at,id,vp,score,screens,fold_count,covered,cta_above_fold,leaves_per_10k_px,text_groups,image_areas,whitespace,colorfulness,edge_density,long_paragraphs,axe_serious

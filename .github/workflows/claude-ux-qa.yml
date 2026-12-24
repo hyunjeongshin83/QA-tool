@@ -85,6 +85,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
+      - name: 점검 때 찍은 화면 사진 받기 (LLM 화면 평가용)
+        uses: actions/download-artifact@v4
+        with: { name: qa-shots, path: claude-qa/reports }
       - name: Claude가 결과를 거르고 정리
         if: env.HAS_TOKEN == 'true'
         uses: anthropics/claude-code-action@v1
@@ -92,7 +95,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
             .claude/skills/ux-qa/SKILL.md 의 3·5·6단계를 하세요.
-            claude-qa/reports/visual_latest.md 와 화면 사진은 claude-qa/prompts/llm_visual_review.md 를 따라 직접 보고 판단해 claude-qa/reports/llm_visual_latest.md 에 씁니다(사진이 없으면 visual_eval.mjs 를 돌려 만듦).
+            claude-qa/reports/visual_latest.md 와 화면 사진은 claude-qa/prompts/llm_visual_review.md 를 따라 직접 보고 판단해 claude-qa/reports/llm_visual_latest.md 에 씁니다(사진은 앞 단계에서 qa 작업의 qa-shots 를 받아 둠. 사진이 없으면 다시 찍지 말고 「사진 없음」으로 적음).
             claude-qa/reports/latest.md 의 세부를 보고 거짓 경고를 가려 run_qa.mjs 를 고치고,
             진짜 문제 중 bug_patterns.csv 에 없는 것은 한 줄씩 더하세요.
             앱 저장소는 이 실행에서 고치지 않습니다(권한 없음). 고칠 것은 QA-tool 이슈 하나에
