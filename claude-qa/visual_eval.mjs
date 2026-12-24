@@ -107,7 +107,7 @@ async function pixelMeasure(browser, png) {
     const split = (x, y, w, h) => { if (w < 16 || h < 16 || varOf(x, y, w, h) < 600) { leaves++; return; } const hw = w >> 1, hh = h >> 1; split(x, y, hw, hh); split(x + hw, y, w - hw, hh); split(x, y + hh, hw, h - hh); split(x + hw, y + hh, w - hw, h - hh); };
     split(0, 0, W, H);
     return { colorfulness: +colorfulness.toFixed(1), whitespace: +(near / n).toFixed(2), colors, edge_density: +edge_density.toFixed(3), quadtree_leaves: leaves, leaves_per_10k_px: +(leaves / (W * H) * 1e4).toFixed(2) };
-  }, png.toString('base64'));
+  }, Buffer.from(png).toString('base64')); // puppeteer 24 는 Uint8Array 를 돌려줌
   await p.close();
   return r;
 }
