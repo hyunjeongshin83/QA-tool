@@ -6,3 +6,5 @@ P04,CMS Design System (accordion),접기,접기를 쓸 때,여러 관련 단락�
 P05,CMS Design System (accordion),접기,접기 머리 접근성,머리 전체를 누를 수 있게 · Enter·Space로 여닫기 · 펼침/접힘을 읽어 줌 · 제목 단계 유지 · 초점 표시 분명,details/summary 사용(브라우저가 키보드·읽기 처리) · summary 높이 44px 이상 · focus-visible 테두리,반영
 P06,WCAG 2.2 · Apple HIG,누르기,누를 것 크기,WCAG 2.5.8 최소 24px(AA) · Apple HIG 44pt 권장,small_tap: 44px 미만(C03),반영
 P07,CMS Design System (accordion),접기,접힌 곳 안을 가리키는 링크,링크·주소의 #목적지가 접힌 곳 안이면 펼쳐서 보여 줌,홈페이지 PR 95 의 hash·click 처리 · 수집기에서 #목적지가 닫힌 details 안인지,후보
+P08,Chrome Modern Web Guidance (accordion),접기,최신 접기 만들기,details/summary 기본 · ::details-content 를 content-visibility 로 숨겨 찾기 가능 · interpolate-size + transition-behavior:allow-discrete 로 높이 애니메이션 · summary 안에 제목 금지 · 화살표 키 가로채지 않기 · 표시는 글 옆에 · 하나만 열리는 접기는 피함,visual_eval fold_q(C26),반영
+P09,web-features(WebDX CG) Baseline,접기,브라우저 지원 확인,details-content 신규 Baseline(2025-09-16 · Chrome 131 · Firefox 143 · Safari 18.4) · interpolate-size 는 Chromium 만(Chrome 129) · hidden-until-found 는 Chrome 102·Firefox 148,web_features_scout.mjs 가 매주 갱신,반영

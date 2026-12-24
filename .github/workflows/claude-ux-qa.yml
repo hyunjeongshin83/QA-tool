@@ -116,9 +116,10 @@ jobs:
         env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
         run: |
           node claude-qa/api_scout.mjs
+          node claude-qa/web_features_scout.mjs || echo '웹 표준 지원 목록 갱신 실패(다음 주 다시)'
           git config user.name "claude-qa-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add claude-qa/db/api_catalog.csv
+          git add claude-qa/db/api_catalog.csv claude-qa/db/web_features_watch.csv
           git diff --cached --quiet || git commit -m "claude-qa: 도구·API 목록 $(date -u +%F)"
           git pull --rebase --autostash && git push
       - name: 선호형 디자인 리서치

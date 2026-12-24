@@ -24,3 +24,4 @@ C22,쪽 길이·접기,"휴대폰 15장·PC 8장 넘는 쪽은 법령·데모·�
 C23,화면 기계 평가,"첫 화면 복잡도(공간 분할)·글 묶음·여백·색감·가림·주 단추를 재고 100점에서 깎기",auto,90점 이상,VISUAL-EVAL.md · Reinecke CHI 2013
 C24,LLM 화면 평가,"찍은 화면을 LLM이 직접 보고 배치·색 대비·글 읽기·단추·배우기 쉬움 5갈래로 비평·점수",llm,전체 8점 이상,prompts/llm_visual_review.md · UICrit 2024
 C25,접근성 자동 검사,"axe-core 로 critical·serious 위반 수 세기",auto,0건,api_catalog A01
+C26,접기 방식(최신 표준),"접기는 details/summary 로 · 제목과 한 줄 소개는 접기 밖에 · summary 안에 제목(h1~h6) 넣지 않기 · 하나만 열리는 접기(name)는 꼭 필요할 때만 · ::details-content 애니메이션은 덤(없는 브라우저도 그대로 여닫힘) · 움직임 줄이기 설정 존중 · Ctrl+F·#주소로 찾으면 펼쳐짐 · 인쇄할 때 펼침",auto+llm,제목 in summary 0개,P08·P09 · db/web_features_watch.csv
