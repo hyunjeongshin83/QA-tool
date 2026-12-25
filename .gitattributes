@@ -1,0 +1,2 @@
+# 점검 기록 CSV 는 줄을 덧붙이기만 한다: 동시에 올려도 양쪽 줄을 모두 남김
+claude-qa/db/*.csv merge=union
