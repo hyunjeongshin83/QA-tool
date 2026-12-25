@@ -7,9 +7,10 @@
 |---|---|---|
 | v1 | 100 | 화면 점검(`run_qa.mjs`, 가장 낮은 폭) |
 | v2 | 200 | 화면 100 + 심화 100(`deep_scan.mjs`) |
-| **v3** | **100** | 아래 7개 영역. `db/score_runs.csv` 의 `rubric` 칸에 판 번호를 남겨요 |
+| v3 | 100 | 아래 7개 영역. 한글 글꼴 없는 점검 컴퓨터, 성능 한 번 측정(2026-12-25 11:20Z 첫 실행 60~90점) |
+| **v3.1** | **100** | 배점은 v3 그대로. 측정 조건만 바꿈: 점검 컴퓨터에 한글 글꼴(Noto Sans CJK)을 깔고, 성능은 세 번 재서 항목마다 가운데 값 |
 
-v1·v2 점수는 `qa_runs.csv`·`deep_runs.csv` 에 그대로 있어서 견줄 수 있어요.
+`db/score_runs.csv` 의 `rubric` 칸에 판 번호를 남겨요. v1·v2 점수는 `qa_runs.csv`·`deep_runs.csv` 에 그대로 있어서 견줄 수 있어요.
 
 ## 배점
 
@@ -29,10 +30,17 @@ v1·v2 점수는 `qa_runs.csv`·`deep_runs.csv` 에 그대로 있어서 견줄 �
 - W3C, WCAG 2.2 — 2.5.8 눌림 영역(최소) AA 24×24 CSS 픽셀, 2.4.11 초점 가려지지 않음(최소) AA, 3.3.8 접근 가능한 인증(최소) AA: https://www.w3.org/TR/WCAG22/
 - OWASP Secure Headers Project, 권장 값 — `X-Content-Type-Options: nosniff`, `X-Frame-Options: deny`, CSP `frame-ancestors 'none'`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`: https://secure-headers-project.owasp.org/best-practices/
 
+## 측정 조건이 바뀐 이유(v3 → v3.1)
+
+GitHub Actions 점검 컴퓨터에는 한글 기본 글꼴이 없어서, 쪽이 뜬 뒤 웹 글꼴이 늦게 들어오면 글자 폭이 바뀌며 화면이 밀렸어요(CLS). 실제 휴대폰에는 한글 기본 글꼴이 있어 이 밀림이 덜해요.
+v3.1 은 한글 글꼴을 깔고 재요. 점수를 올리려는 것이 아니라 실제 휴대폰과 비슷한 조건으로 재려는 것이에요.
+그래서 **v3 점수(60~90점)와 v3.1 점수는 바로 견줄 수 없어요.** 같은 판끼리만 견줘 주세요.
+성능은 한 번 재면 회차마다 흔들려서, 세 번 재 항목마다(LCP·CLS·TBT 따로) 가운데 값을 써요.
+
 ## 우리가 정한 것(근거 쪽에 없는 값)
 
 - 성능 절반 구간(좋음 기준의 1.6배), TBT 기준 200ms(INP 좋음 값을 그대로 씀), 느린 4G·CPU 4배 값.
-- 실험실 값은 한 번만 재서 회차마다 조금 흔들려요. 실제 사용자 값(75번째 백분위)은 아니에요.
+- 실험실 값은 세 번 잰 가운데 값이에요. 실제 사용자 값(75번째 백분위)은 아니에요.
 - 영역 안 비율(보안 14 + 헤더 6 등).
 
 ## 호스팅이 막는 항목

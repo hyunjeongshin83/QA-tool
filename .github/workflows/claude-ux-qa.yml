@@ -30,6 +30,8 @@ jobs:
         with: { node-version: '22' }
       - name: 점검기 준비
         run: npm i --no-save --no-audit --no-fund puppeteer@24 axe-core@4
+      - name: 한글 글꼴 깔기(실제 휴대폰처럼 한글이 기본 글꼴로 보이게 · v3.1)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk && fc-list :lang=ko | head -2
       - name: 공개 화면 점검 (읽기만)
         run: node claude-qa/run_qa.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
       - name: 화면 평가(이미징 평가, 무료 · 읽기만)
