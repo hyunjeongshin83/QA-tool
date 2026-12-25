@@ -15,6 +15,13 @@ export const RULES = {
   img_noalt:   { auto: 'ask',  why: '그림에 alt 가 없다', fix: '뜻 있는 그림은 설명, 장식은 alt=""' },
   unnamed:     { auto: 'ask',  why: '글자 없이 아이콘만 있는 단추에 이름(aria-label)이 없다', fix: 'aria-label 로 하는 일을 적는다' },
   dup_label:   { auto: 'ask',  why: '같은 이름(aria-label)이 여러 곳에 있어 스크린리더에서 구분이 안 된다', fix: '무엇을 닫는지 등 대상을 이름에 넣는다' },
+  input_no_label: { auto: 'ask', native: 'Android: contentDescription/labelFor · iOS: accessibilityLabel', why: '입력칸에 이름(label·aria-label)이 없어 화면 읽기가 「편집 상자」로만 읽는다(placeholder 만으로는 부족)', fix: '<label for>·감싼 <label>·aria-label 중 하나로 이름을 단다' },
+  click_no_role: { auto: 'ask', native: 'Android: Button 클래스/ACTION_CLICK · iOS: UIAccessibilityTraitButton', why: 'div·span 에 onclick 만 있고 role·tabindex 가 없어 화면 읽기가 단추로 안 읽고 키보드로도 못 간다', fix: '<button> 으로 바꾸거나 role="button" tabindex="0" 과 키보드(Enter·Space) 처리를 더한다' },
+  html_no_lang: { auto: 'safe', native: 'Android: 로케일 · iOS: 언어 자동 전환', why: '<html> 에 lang 이 없어 화면 읽기가 읽는 언어를 잘못 고른다(한국어 글을 영어 발음으로 읽음)', fix: '<html lang="ko"> (영어 화면은 en)' },
+  tabindex_positive: { auto: 'ask', native: 'Android/iOS: 시각 순서를 따라 읽음', why: 'tabindex 가 0 보다 커서 읽는 순서·이동 순서가 화면 순서와 어긋난다', fix: 'tabindex="0" 이나 제거하고 문서 순서를 화면 순서에 맞춘다' },
+  heading_skip: { auto: 'ask', native: 'Android: accessibilityHeading · iOS: Heading 로터', why: '제목 단계가 건너뛴다(h1 다음 h3) — 화면 읽기의 「제목으로 이동」이 구조를 잘못 알려 준다', fix: '단계를 하나씩(h1→h2→h3)' },
+  vague_link: { auto: 'ask', native: 'Android: 링크 목록 · iOS: 링크 로터', why: '「더보기」「여기」「클릭」처럼 목록으로 모아 읽으면 뜻을 알 수 없는 링크 글', fix: '「복약 기록 더보기」처럼 대상을 글에 넣는다' },
+  aria_hidden_focusable: { auto: 'ask', native: 'Android: importantForAccessibility=no 인데 초점 가능', why: 'aria-hidden="true" 인 곳 안에 초점이 가는 요소(링크·단추·입력)가 있어 화면 읽기에는 안 보이고 키보드는 들어간다', fix: 'aria-hidden 을 빼거나 요소에 tabindex="-1" 과 inert' },
   form_no_consent: { auto: 'ask', why: '가입·계정을 만드는 양식에 동의 칸(체크박스)이 없다', fix: '약관·개인정보 동의를 받거나 동의를 받는 화면으로 잇는다(저장 방식이 걸려 사람이 정한다)' },
 };
 
@@ -34,12 +41,17 @@ export function scanText(file, txt, { floor = 12 } = {}) {
     const n = parseFloat(m[1]); if (n < floor) add('small_font', m.index, m[0], { value: n, floor });
   }
   // small_tap : 단추·링크처럼 보이는 선택자 규칙이 width/height 를 1~43px 로 정함
-  for (const m of txt.matchAll(/([^{}<>]+)\{([^{}]*)\}/g)) {
-    const sel = m[1].trim(), body = m[2];
+  // (정규식 한 방은 1MB 파일에서 멈춘다 — 「{」를 하나씩 찾아 앞뒤 짧은 창만 본다)
+  for (let i = txt.indexOf('{'); i >= 0; i = txt.indexOf('{', i + 1)) {
+    const close = txt.indexOf('}', i); if (close < 0) break;
+    const body = txt.slice(i + 1, close);
+    if (body.length > 400 || body.includes('{') || !/(?:width|height)\s*:/i.test(body)) continue;
+    const from = Math.max(txt.lastIndexOf('}', i), txt.lastIndexOf('>', i), txt.lastIndexOf(';', i), i - 200) + 1;
+    const sel = txt.slice(from, i).trim();
+    if (!sel || sel.startsWith('@') || /[(=]/.test(sel)) continue;
     if (!/(^|[\s,.#>])(a|button|btn|close|dot|x|tab|chip|icon|burger|toggle)([\s,.#:>\[-]|$)|btn|button|close|-dot|burger/i.test(sel)) continue;
-    if (/^@|^\s*$/.test(sel)) continue;
     const dims = [...body.matchAll(/(?:^|[;\s])(?:min-)?(width|height)\s*:\s*(\d+(?:\.\d+)?)px/gi)].filter(d => parseFloat(d[2]) >= 1 && parseFloat(d[2]) < 44);
-    if (dims.length) add('small_tap', m.index, sel + ' { ' + dims.map(d => d[0].replace(/^[;\s]+/, '')).join('; ') + ' }');
+    if (dims.length) add('small_tap', from, sel + ' { ' + dims.map(d => d[0].replace(/^[;\s]+/, '')).join('; ') + ' }');
   }
   if (!isCss) {
     // img_noalt
@@ -56,6 +68,36 @@ export function scanText(file, txt, { floor = 12 } = {}) {
       (seen.get(k) || seen.set(k, []).get(k)).push(m.index);
     }
     for (const [k, idxs] of seen) if (idxs.length > 1) for (const i of idxs.slice(1)) add('dup_label', i, `aria-label="${k}" (${idxs.length}곳)`, { count: idxs.length });
+    // html_no_lang
+    for (const m of txt.matchAll(/<html\b[^>]*>/gi)) if (!/\slang\s*=/.test(m[0])) add('html_no_lang', m.index, m[0]);
+    // click_no_role : div·span·li·td 에 onclick 만
+    for (const m of txt.matchAll(/<(div|span|li|td|p)\b[^>]*\sonclick\s*=[^>]*>/gi)) if (!/\srole\s*=/.test(m[0]) || !/\stabindex\s*=/.test(m[0])) add('click_no_role', m.index, m[0]);
+    // tabindex_positive
+    for (const m of txt.matchAll(/\stabindex\s*=\s*["']?([1-9]\d*)/gi)) add('tabindex_positive', m.index, m[0]);
+    // heading_skip : 문서 순서로 h1~h6 단계가 2 이상 뛰면
+    { let prev = 0; for (const m of txt.matchAll(/<h([1-6])\b/gi)) { const n = +m[1]; if (prev && n > prev + 1) add('heading_skip', m.index, `h${prev} → h${n}`); prev = n; } }
+    // vague_link
+    for (const m of txt.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
+      const t = m[1].replace(/<[^>]+>/g, '').trim();
+      if (/^(더\s?보기|여기|클릭|click here|here|more|read more|자세히|바로가기)$/i.test(t) && !/aria-label\s*=/.test(m[0])) add('vague_link', m.index, m[0]);
+    }
+    // aria_hidden_focusable : 태그만 찾고, 같은 이름의 닫는 태그까지 최대 2000자만 본다(큰 파일에서 느려지지 않게)
+    for (const m of txt.matchAll(/<(\w+)\b[^>]*aria-hidden\s*=\s*["']true["'][^>]*>/gi)) {
+      if (/\stabindex\s*=\s*["']-1|\sinert\b/.test(m[0])) continue;
+      const end = txt.indexOf(`</${m[1]}>`, m.index + m[0].length);
+      const inner = txt.slice(m.index + m[0].length, end < 0 ? m.index + 2000 : Math.min(end, m.index + 2000));
+      if (/^(a|button|input)$/i.test(m[1]) || /<(a|button|input|select|textarea)\b/i.test(inner)) add('aria_hidden_focusable', m.index, m[0]);
+    }
+    // input_no_label
+    const labelFor = new Set([...txt.matchAll(/<label\b[^>]*\sfor\s*=\s*["']([^"']+)["']/gi)].map(x => x[1]));
+    for (const m of txt.matchAll(/<(input|select|textarea)\b[^>]*>/gi)) {
+      const tag = m[0]; if (/type\s*=\s*["'](hidden|submit|button|reset|image)["']/i.test(tag)) continue;
+      if (/aria-label(ledby)?\s*=|\stitle\s*=/.test(tag)) continue;
+      const id = (tag.match(/\sid\s*=\s*["']([^"']+)["']/) || [])[1];
+      if (id && labelFor.has(id)) continue;
+      if (txt.lastIndexOf('<label', m.index) > txt.lastIndexOf('</label>', m.index)) continue;
+      add('input_no_label', m.index, tag);
+    }
     // form_no_consent : 가입·비밀번호 새로 만들기 양식에 체크박스가 없음
     for (const m of txt.matchAll(/<form\b[\s\S]*?<\/form>/gi)) {
       const f = m[0];
@@ -83,6 +125,7 @@ export function applyFixes(txt, rules, { floor = 12 } = {}) {
     if (/\shref\s*=\s*(["'])#\1/.test(tag) && !/\sonclick\s*=|\srole\s*=|\sdata-[\w-]+\s*=|\sid\s*=/.test(tag)) { n++; return tag.replace(/\s+href\s*=\s*(["'])#\1/i, ''); }
     return tag;
   });
+  if (rules.includes('html_no_lang')) txt = txt.replace(/<html\b([^>]*)>/gi, (m, a) => /\slang\s*=/.test(a) ? m : (n++, `<html lang="${/[가-힣]/.test(txt) ? 'ko' : 'en'}"${a}>`));
   if (rules.includes('small_font')) txt = txt.replace(/font-size\s*:\s*(\d+(?:\.\d+)?)px/gi, (m, v) => parseFloat(v) < floor ? (n++, `font-size:${floor}px`) : m);
   return [txt, n];
 }
@@ -100,7 +143,7 @@ function main() {
   if (only.length) all = all.filter(x => only.includes(x.rule));
   if (apply) {
     const rules = only.filter(r => RULES[r] && RULES[r].auto === 'safe');
-    if (!rules.length) { console.error('--apply 는 --rules 에 auto=safe 규칙(dead_hash, small_font)을 직접 적어야 합니다.'); process.exit(2); }
+    if (!rules.length) { console.error('--apply 는 --rules 에 auto=safe 규칙(dead_hash, small_font, html_no_lang)을 직접 적어야 합니다.'); process.exit(2); }
     let total = 0;
     for (const f of files) { const t = fs.readFileSync(f, 'utf8'); const [u, n] = applyFixes(t, rules, { floor }); if (n) { fs.writeFileSync(f, u); total += n; console.log(`고침 ${n}곳  ${path.relative(path.resolve(dir), f)}`); } }
     console.log(`합계 ${total}곳 고침 — 사용자에게 보이는 변경이므로 화면을 열어 확인하고 run_qa.mjs 로 다시 재세요.`); return;
