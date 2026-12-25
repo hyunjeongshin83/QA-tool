@@ -1,0 +1,35 @@
+# 심화 점검 — 200점 기준
+
+화면 점검(`run_qa.mjs`)이 100점에 닿은 화면은 **심화 점검(`deep_scan.mjs`) 100점**을 더해 200점 기준으로 봅니다.
+화면 점검 점수는 화면마다 가장 최근 실행에서 가장 낮은 폭의 점수를 씁니다.
+
+```
+node claude-qa/deep_scan.mjs [--only T01,T06]
+```
+보고: `reports/deep_latest.md`(그날 것은 `reports/deep_<시각>.md`), 기록: `db/deep_runs.csv`.
+GET 요청만 보내고, 쪽마다 같은 사이트 파일은 최대 30개만 받습니다. 양식·로그인·결제는 건드리지 않습니다.
+
+## 배점
+
+| 영역 | 점수 | 보는 것 | 감점 |
+|---|---|---|---|
+| 보안 | 40 | HTTPS 10 · 콘텐츠 보안 정책(CSP, 헤더나 `<meta http-equiv>`) 6 · 리퍼러 정책 3 · HSTS 3 · https 쪽의 http 파일(혼합 콘텐츠) 6 · 밖 스크립트 무결성(SRI) 6 · 새 창 링크 `rel="noopener"` 3 | 항목마다 위 점수까지 |
+| 네트워크 | 30 | 첫 응답 800ms 이하 8 · HTML 200KB 이하 5 · HTML 압축 4 · 같은 사이트 JS·CSS 500KB 이하 5 · 캐시 표시(cache-control·etag) 4 · 열리지 않는 파일 8 | |
+| 데이터 저장소 | 15 | 브라우저로 나가면 안 되는 비밀값 후보(Anthropic·OpenAI·GitHub·Slack·AWS 키, 개인 키, Supabase `service_role`) 15 · 브라우저 저장소에 개인정보로 보이는 이름의 값 6 · 쿠키 Secure·SameSite 4 | 비밀값 후보는 한 개라도 −15 |
+| 유지보수 | 15 | `<!DOCTYPE html>` 2 · `<html lang>` 2 · meta viewport 3 · 판이 고정 안 된 밖 파일(@latest 등) 6 · 쪽 안 스크립트 150KB 넘음 2 | |
+
+감점 없이 **(참고)** 로만 적는 것: X-Content-Type-Options(호스팅이 정함), 공개용 키(Google `AIza…`, Supabase `anon`)와 그 제한 확인, 쓰는 브라우저 저장소(localStorage·sessionStorage·indexedDB), 밖 데이터 저장소(Supabase·Firebase·Apps Script·Netlify Functions), 남은 `console.log`, 주소 넘어감.
+
+## 원칙
+
+- **비밀값은 옮기지 않는다.** 찾으면 종류와 개수만 적는다. 이 저장소는 공개라 글자 하나도 보고서·이슈에 쓰지 않는다. 찾으면 그 키를 바로 바꾸고(폐기 후 재발급) 서버 쪽으로 옮긴다.
+- **호스팅이 정하는 헤더는 다른 길을 적는다.** GitHub Pages 는 응답 헤더를 못 바꾼다. CSP·리퍼러는 `<meta>` 로 넣을 수 있어서 감점하고, HSTS·압축·캐시는 호스팅이 주는 값이라 GitHub Actions 실제 주소에서만 판단한다(사본 `--map` 결과는 참고).
+- **공개용 키는 감점하지 않는다.** 브라우저에 두는 게 정상인 키다. 대신 쓰는 곳 제한과 표마다 접근 규칙(RLS)을 사람이 확인한다.
+- **점수 기준을 올릴 때는 이 문서와 배점을 같이 고친다.** 새 항목은 `db/qa_cases.csv` 에 한 줄(C 번호)씩 더하고, 근거 주소를 `db/research_log.csv` 에 남긴다.
+
+## 근거 (2026-12-25 에 읽은 쪽)
+
+- web.dev, Time to First Byte — "most sites should strive to have a TTFB of 0.8 seconds or less": https://web.dev/articles/ttfb
+- MDN, Subresource Integrity — 밖(CDN) 파일이 바뀌거나 바꿔치기되는 것을 `integrity` 해시로 막음: https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity
+- MDN, CSP frame-ancestors — 이 지시어는 `<meta>` 로는 안 되고 응답 헤더로만 됨(그래서 `<meta>` CSP 에는 넣지 않음): https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors
+- 리퍼러 정책·HSTS·혼합 콘텐츠·쿠키 SameSite 의 근거 쪽은 아직 읽지 못함. 다음 리서치 회차에 읽고 여기에 더함.
