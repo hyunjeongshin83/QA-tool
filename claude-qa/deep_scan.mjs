@@ -91,7 +91,7 @@ function pinned(u) {
 
 async function scan(t) {
   const notes = []; const pen = { security: 0, network: 0, storage: 0, maintenance: 0 };
-  const lose = (area, p, msg) => { pen[area] += p; notes.push(`${msg} −${p}`); };
+  const lost = []; const lose = (area, p, msg) => { pen[area] += p; notes.push(`${msg} −${p}`); lost.push({ area, p, msg }); };
   const info = []; const say = m => info.push(m);
   const page = await get(t.url);
   if (!page.ok) return { id: t.id, app: t.app, url: t.url, score: 0, parts: { security: 0, network: 0, storage: 0, maintenance: 0 }, notes: [`쪽을 못 받음(${page.status || page.error})`], info: [] };
@@ -169,7 +169,7 @@ async function scan(t) {
   const cap = { security: 40, network: 30, storage: 15, maintenance: 15 };
   const parts = Object.fromEntries(Object.keys(cap).map(k => [k, Math.max(0, cap[k] - pen[k])]));
   const score = Object.values(parts).reduce((a, b) => a + b, 0);
-  return { id: t.id, app: t.app, url: t.url, score, parts, notes, info, ttfb: Math.round(page.ttfb), html_kb: Math.round(page.bytes / 1024), jscss_kb: Math.round(jsCss / 1024), assets: same.length };
+  return { id: t.id, app: t.app, url: t.url, score, parts, notes, lost, info, ttfb: Math.round(page.ttfb), html_kb: Math.round(page.bytes / 1024), jscss_kb: Math.round(jsCss / 1024), assets: same.length };
 }
 
 const targets = readCsv(path.join(HERE, 'db', 'targets.csv')).filter(t => !ONLY.length || ONLY.includes(t.id));
@@ -204,6 +204,8 @@ for (const r of results) {
   for (const n of r.info) md += `- (참고) ${n}\n`;
 }
 fs.writeFileSync(path.join(OUT, 'deep_latest.md'), md);
+// 통합 100점(score_v3.mjs)이 감점 이유를 영역별로 읽는 파일
+fs.writeFileSync(path.join(OUT, 'deep_latest.json'), JSON.stringify({ run_at: now, results: results.map(r => ({ id: r.id, parts: r.parts, lost: r.lost || [{ area: 'security', p: 40, msg: r.notes[0] || '쪽을 못 받음' }], info: r.info })) }, null, 1));
 fs.writeFileSync(path.join(OUT, `deep_${stamp}.md`), md);
 const csv = path.join(HERE, 'db', 'deep_runs.csv');
 if (!fs.existsSync(csv)) fs.writeFileSync(csv, 'run_at,id,ux_score,deep_score,security,network,storage,maintenance,ttfb_ms,html_kb,jscss_kb,assets\n');
