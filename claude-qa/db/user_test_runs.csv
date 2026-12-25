@@ -533,3 +533,17 @@ run,target,form,case,width,result,note
 2026-12-25T1724,T07,1,bad:email,1366,pass,막힘
 2026-12-25T1724,T07,1,long,390,pass,밖으로 보내는 요청을 막음: OPTIONS xaclqvveppvccdpebzsz.supabase.co
 2026-12-25T1724,T07,1,long,1366,pass,밖으로 보내는 요청을 막음: OPTIONS xaclqvveppvccdpebzsz.supabase.co
+2026-12-25T1741,T07,1,empty,390,pass,막힘
+2026-12-25T1741,T07,1,empty,1366,pass,막힘
+2026-12-25T1741,T07,1,happy,390,pass,밖으로 보내는 요청을 막음: OPTIONS xaclqvveppvccdpebzsz.supabase.co
+2026-12-25T1741,T07,1,happy,1366,pass,밖으로 보내는 요청을 막음: OPTIONS xaclqvveppvccdpebzsz.supabase.co
+2026-12-25T1741,T07,1,miss:name,390,pass,막힘
+2026-12-25T1741,T07,1,miss:name,1366,pass,막힘
+2026-12-25T1741,T07,1,miss:email,390,pass,막힘
+2026-12-25T1741,T07,1,miss:email,1366,pass,막힘
+2026-12-25T1741,T07,1,miss:consent,390,pass,막힘
+2026-12-25T1741,T07,1,miss:consent,1366,pass,막힘
+2026-12-25T1741,T07,1,bad:email,390,pass,막힘
+2026-12-25T1741,T07,1,bad:email,1366,pass,막힘
+2026-12-25T1741,T07,1,long,390,pass,밖으로 보내는 요청을 막음: OPTIONS xaclqvveppvccdpebzsz.supabase.co
+2026-12-25T1741,T07,1,long,1366,pass,밖으로 보내는 요청을 막음: OPTIONS xaclqvveppvccdpebzsz.supabase.co
