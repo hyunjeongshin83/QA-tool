@@ -16,7 +16,15 @@
 | `android_dev_options.csv` | 77 | 안드로이드 개발자 옵션 77종 · 공식 문서(47)와 일반 지식(30) 구분 · QA에서 쓸 곳 — 설명은 [`ANDROID-DEV-OPTIONS.md`](ANDROID-DEV-OPTIONS.md) |
 | `web_apis.csv` | 24 | 최신 표준 Web API 24종 · 공식 문서 주소 · 우리 앱에서 쓸 곳(`qa_use`) — 설명은 [`WEB-APIS.md`](WEB-APIS.md) |
 
-## 돌리기
+## 돌리기 · 시험
+
+```
+npm test                              QA-tool 자체 시험(코드 점검기·DB 형식·스크립트 문법)
+node claude-qa/code_scan.mjs <앱 폴더>   소스에서 문제를 「파일:줄」로 짚음(읽기만)
+node claude-qa/code_scan.mjs <앱 폴더> --apply --rules dead_hash,small_font   안전한 것만 고침
+```
+
+
 
 ```
 npm i puppeteer

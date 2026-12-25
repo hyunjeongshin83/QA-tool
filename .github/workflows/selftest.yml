@@ -1,0 +1,18 @@
+name: QA-tool 자체 시험
+on:
+  pull_request:
+    paths: ['claude-qa/**', 'package.json']
+  push:
+    branches: [main]
+    paths: ['claude-qa/**', 'package.json']
+permissions:
+  contents: read
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
