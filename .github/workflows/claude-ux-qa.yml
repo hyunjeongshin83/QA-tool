@@ -52,7 +52,7 @@ jobs:
           git add claude-qa/db/deep_runs.csv claude-qa/reports/deep_latest.md claude-qa/reports/deep_*.md claude-qa/reports/deep_latest.json 2>/dev/null || true
           git add claude-qa/db/score_runs.csv claude-qa/reports/score_latest.md claude-qa/reports/score_*.md 2>/dev/null || true
           git diff --cached --quiet || git commit -m "claude-qa: 점검 결과 $(date -u +%F)"
-          git pull --rebase --autostash && git push
+          bash claude-qa/push_results.sh
       - name: 스크린샷 보관 (14일)
         uses: actions/upload-artifact@v4
         with: { name: qa-shots, path: 'claude-qa/reports/*.png', retention-days: 14 }
@@ -76,7 +76,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add claude-qa/db/page_tree.csv claude-qa/reports/latest_tree.md claude-qa/reports/tree_*.md
           git diff --cached --quiet || git commit -m "claude-qa: 페이지 트리 $(date -u +%F)"
-          git pull --rebase --autostash && git push
+          bash claude-qa/push_results.sh
       - name: Claude가 목적별로 거르고 정리
         if: env.HAS_TOKEN == 'true'
         uses: anthropics/claude-code-action@v1
@@ -133,7 +133,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add claude-qa/db/api_catalog.csv claude-qa/db/web_features_watch.csv
           git diff --cached --quiet || git commit -m "claude-qa: 도구·API 목록 $(date -u +%F)"
-          git pull --rebase --autostash && git push
+          bash claude-qa/push_results.sh
       - name: 선호형 디자인 리서치
         if: env.HAS_TOKEN == 'true'
         uses: anthropics/claude-code-action@v1
