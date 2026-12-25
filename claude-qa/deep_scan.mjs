@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hasHttpEquiv, hasMetaName } from './lib/html_head.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -95,8 +96,9 @@ async function scan(t) {
   const page = await get(t.url);
   if (!page.ok) return { id: t.id, app: t.app, url: t.url, score: 0, parts: { security: 0, network: 0, storage: 0, maintenance: 0 }, notes: [`쪽을 못 받음(${page.status || page.error})`], info: [] };
   const h = page.headers; const html = page.text; const finalUrl = unmapUrl(page.url || t.url);
-  const meta = name => new RegExp(`<meta[^>]+http-equiv=["']${name}["'][^>]*>`, 'i').test(html);
-  const metaName = name => new RegExp(`<meta[^>]+name=["']${name}["'][^>]*>`, 'i').test(html);
+  // head 안의 진짜 <meta> 만 센다(본문 코드 문자열 속 글자는 정책이 아님)
+  const meta = name => hasHttpEquiv(html, name);
+  const metaName = name => hasMetaName(html, name);
 
   // ── 보안 40점
   if (!/^https:/i.test(t.url)) lose('security', 10, 'HTTPS 가 아니에요');
