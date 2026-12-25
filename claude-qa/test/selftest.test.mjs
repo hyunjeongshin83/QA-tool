@@ -15,7 +15,7 @@ const rules = xs => [...new Set(xs.map(x => x.rule))].sort();
 
 test('code_scan: 나쁜 예에서 7가지를 모두 짚는다', () => {
   const r = scanText('bad.html', fx('bad.html'));
-  assert.deepEqual(rules(r), Object.keys(RULES).sort());
+  assert.deepEqual(rules(r), ['dead_hash','dup_label','form_no_consent','img_noalt','small_font','small_tap','unnamed'].sort());
 });
 test('code_scan: 동작이 있는 링크·alt=""·aria-label 있는 단추는 안 짚는다', () => {
   const r = scanText('bad.html', fx('bad.html'));
@@ -23,6 +23,26 @@ test('code_scan: 동작이 있는 링크·alt=""·aria-label 있는 단추는 �
   assert.equal(r.filter(x => x.rule === 'img_noalt').length, 1);
   assert.equal(r.filter(x => x.rule === 'unnamed').length, 1);
   assert.equal(r.filter(x => x.rule === 'dup_label').length, 1);
+});
+test('code_scan(화면 읽기): 이름 없는 입력칸·역할 없는 onclick·lang·제목 건너뜀·애매한 링크·숨김 안 초점을 짚는다', () => {
+  const r = scanText('bad_a11y.html', fx('bad_a11y.html'));
+  assert.deepEqual(rules(r), ['aria_hidden_focusable','click_no_role','heading_skip','html_no_lang','input_no_label','tabindex_positive','vague_link']);
+  assert.equal(r.filter(x => x.rule === 'input_no_label').length, 1, '이름 있는 입력칸 3종(for·감싼 label·aria-label)은 통과');
+  assert.equal(r.filter(x => x.rule === 'click_no_role').length, 1, 'role+tabindex 있는 div 는 통과');
+  assert.equal(r.filter(x => x.rule === 'vague_link').length, 1, 'aria-label 로 대상을 적은 링크는 통과');
+});
+test('code_scan: 모든 규칙에 native(안드로이드·iOS 대응) 또는 why 가 적혀 있다', () => {
+  for (const [k, v] of Object.entries(RULES)) { assert.ok(v.why && v.fix, k); }
+  for (const k of ['input_no_label','click_no_role','html_no_lang','tabindex_positive','heading_skip','vague_link','aria_hidden_focusable']) assert.ok(RULES[k].native, k + ' native');
+});
+test('applyFixes: html_no_lang 은 한국어 문서에 ko 를 붙인다', () => {
+  const [out, n] = applyFixes(fx('bad_a11y.html'), ['html_no_lang']);
+  assert.equal(n, 1); assert.ok(/<html lang="ko">/.test(out));
+});
+test('code_scan: 1MB 짜리 파일도 2초 안에 끝난다(정규식 멈춤 방지)', () => {
+  const big = '<!doctype html><html lang="ko"><body>' + 'if(a){b=1}else{c=2} var x="{ y }"; '.repeat(30000) + '<button class="btn-x" aria-label="x">x</button></body></html>';
+  const t = Date.now(); scanText('big.html', big);
+  assert.ok(Date.now() - t < 2000, `${Date.now() - t}ms`);
 });
 test('code_scan: 좋은 예는 지적 0건', () => {
   assert.deepEqual(scanText('good.html', fx('good.html')), []);
