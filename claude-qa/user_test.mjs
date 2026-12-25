@@ -80,14 +80,19 @@ async function runCase(b, url, vw, form, c) {
   const out = { sent: [], blockedNet: [], errs: [] };
   p.on('pageerror', e => out.errs.push(String(e.message).slice(0, 120)));
   await p.setRequestInterception(true);
+  let armed = false; const home = new URL(url).origin;
   p.on('request', r => { const u = r.url();
     if (u.startsWith('mailto:')) { out.sent.push(u); return r.abort(); }
     if (r.method() !== 'GET') { out.blockedNet.push(r.method() + ' ' + new URL(u).host); return r.abort(); }
+    // 양식을 채운 뒤에는 GET 으로 보내는 양식(주소 뒤 ?값)과 다른 곳으로 가는 ?값 요청도 막는다
+    if (armed) { let x; try { x = new URL(u); } catch { return r.abort(); }
+      if ((r.isNavigationRequest() && r.frame() === p.mainFrame()) || (x.search && x.origin !== home)) { out.blockedNet.push('GET ' + x.host + (r.isNavigationRequest() ? ' (양식 이동)' : '')); return r.abort(); } }
     r.continue(); });
   const cdp = await p.target().createCDPSession(); await cdp.send('Page.enable');
   cdp.on('Page.frameRequestedNavigation', e => { if (e.url.startsWith('mailto:') && !out.sent.includes(e.url)) out.sent.push(e.url); });
   await p.goto(url, { waitUntil: 'networkidle2', timeout: 45000 });
   const fake = Object.fromEntries(form.fields.map(f => [f.name, fakeFor(f)]));
+  armed = true;
   const r = await p.evaluate((fi, fields, fake, c) => {
     const f = document.querySelectorAll('form')[fi]; const q = n => [...f.querySelectorAll(`[name="${CSS.escape(n)}"]`)];
     if (c.id !== 'empty') for (const fd of fields) {
@@ -100,7 +105,7 @@ async function runCase(b, url, vw, form, c) {
       if (v === '' && fd.required) v = '010-0000-0000';
       els[0].value = v; els[0].dispatchEvent(new Event('input', { bubbles: true }));
     }
-    if (c.expect === 'exclusive') { const els = q(c.name).filter(e => c.pair.includes(e.value)); els.forEach(e => e.click()); return { both: els.every(e => e.checked) }; }
+    if (c.expect === 'exclusive') { const els = q(c.name).filter(e => c.pair.includes(e.value)); els.forEach(e => { e.checked = false; }); els.forEach(e => e.click()); return { both: els.every(e => e.checked) }; }
     const valid = f.checkValidity(); if (valid) f.requestSubmit(); return { valid };
   }, form.index, form.fields, fake, c);
   await new Promise(res => setTimeout(res, 1500));
