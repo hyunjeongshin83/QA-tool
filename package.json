@@ -1,0 +1,11 @@
+{
+  "name": "qa-tool",
+  "private": true,
+  "description": "MedIT·츄구미 공용 QA 창구 — 화면 점검(run_qa) · 코드 점검(code_scan) · 자체 시험",
+  "scripts": {
+    "test": "node --test claude-qa/test/selftest.test.mjs",
+    "scan": "node claude-qa/code_scan.mjs",
+    "qa": "node claude-qa/run_qa.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

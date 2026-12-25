@@ -12,6 +12,7 @@
 |---|---|
 | `claude-qa/db/*.csv` | Claude QA DB — 점검 대상, 과거 버그 패턴, 점검 항목, 대표님 디자인 선호, 디자인 리서치 기록, 실행 결과 |
 | `claude-qa/run_qa.mjs` | 공개 화면을 390·768·1366px 로 열어 기계로 재는 점검기 (읽기만 함) |
+| `claude-qa/code_scan.mjs` · `test/` | **코드 점검기**: 앱 저장소 소스(HTML·CSS)를 읽어 죽은 링크·작은 글씨·작은 단추·alt·이름 없는 단추·같은 이름·동의 칸 없는 가입 양식을 「파일:줄」로 짚고, 기계적으로 안전한 것(`dead_hash`·`small_font`)만 `--apply --rules …` 로 고침. 기본은 읽기만. 자체 시험은 `npm test` |
 | `claude-qa/crawl.mjs` | 사이트를 페이지 트리로 따라가며 모으고 목적(상품·양식·앱·안내 등)을 자동으로 알아본 뒤 목적별 UX·인체공학 기준으로 재는 수집기 (읽기만 함) |
 | `claude-qa/db/sites.csv` · `purpose_rules.csv` · `page_tree.csv` | 수집할 사이트 · 목적별 기준 · 최신 페이지 트리 |
 | `claude-qa/visual_eval.mjs` · `VISUAL-EVAL.md` | 화면 평가(이미징 평가): 첫 화면 복잡도·여백·색감·가림·쪽 길이·접근성(axe-core)을 재는 무료 점검기와 근거 |
