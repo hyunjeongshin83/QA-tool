@@ -1,0 +1,78 @@
+id,section,name_ko,name_en,what,qa_use,source,caution
+1,시작,개발자 옵션 켜기(빌드 번호 7번 탭),Build number ×7,개발자 옵션 화면을 열어 줌. 위쪽 스위치가 꺼지면 통신이 필요 없는 것 말고는 대부분 꺼짐,모든 점검의 첫 단계,공식,"기기마다 빌드 번호 위치가 다름(Pixel: 휴대전화 정보, 삼성: 소프트웨어 정보)"
+2,일반,빠른 설정 개발자 타일,Quick settings developer tiles,자주 쓰는 옵션을 빠른 설정 패널에 올림,점검 중 켜고 끄기 빠르게(레이아웃 범위·GPU 오버드로 등),공식,
+3,일반,메모리,Memory,평균·사용 중·여유 메모리 통계,앱을 오래 켜 둔 뒤 메모리 누수·급증 확인,공식,
+4,일반,버그 신고 받기,Take bug report,현재 기기 로그 사본을 만들어 공유,재현한 직후 로그 확보 — 알림을 눌러 공유,공식,로그에 개인 정보가 있을 수 있음 · 공개 저장소·이슈에 붙이지 않기
+5,일반,시스템 UI 데모 모드,System UI demo mode,알림·낮은 배터리 경고 없이 깔끔한 상태 표시줄로 스크린샷,스토어·보고용 스크린샷,공식,adb 데모 명령은 Nexus·Pixel에서만 검증됨
+6,일반,데스크톱 백업 비밀번호,Desktop backup password,adb 백업·복원에 쓰는 비밀번호,백업 제외 설정이 실제로 먹는지(allowBackup) 확인할 때,공식,
+7,일반,절전 모드 해제,Stay awake,충전 중 화면이 꺼지지 않음,긴 시나리오 점검·화면 녹화 중 꺼짐 방지,공식,화면 번인 주의 · 점검 뒤 끄기
+8,일반,블루투스 HCI 스누프 로그,Enable Bluetooth HCI snoop log,블루투스 패킷을 파일로 저장(btsnoop_hci.log) → Wireshark로 분석,블루투스 혈압계·혈당계 등 연결 실패 원인 분석,공식,기기 주소 등 포함 — 공개 금지
+9,일반,OEM 잠금 해제,OEM unlocking,부트로더 잠금 해제 허용,점검에서는 쓰지 않음,표밖,켜면 기기 데이터가 지워지고 보안이 약해짐 — 점검에 쓰지 말 것
+10,일반,실행 중인 서비스,Running services,실행 중인 앱·서비스와 메모리,백그라운드 서비스가 계속 도는지(배터리·알림),표밖,
+11,일반,WebView 구현,WebView implementation,앱 안 웹뷰가 쓰는 엔진(Chrome·Android System WebView) 선택,웹뷰 앱을 최신 엔진·구버전 양쪽에서 확인,표밖,앱 안에 웹을 담은 구조일 때 중요
+12,일반,자동 시스템 업데이트,Automatic system updates,재부팅 때 시스템 업데이트 적용,점검 중에는 꺼 두어 환경 고정,표밖,
+13,일반,앱 호환성 변경,App compatibility changes,Android 버전별 동작 변경을 앱마다 켜고 끔,targetSdk를 올리기 전에 새 동작 영향 확인,표밖,Android 11 이상에서 보임
+14,디버깅,USB 디버깅 (Wear OS 6+ 는 ADB 디버깅),USB debugging / ADB debugging,adb로 개발 컴퓨터와 통신,Android 스튜디오·adb·logcat·화면 녹화의 전제,공식,위치: Android 9+ 설정>시스템>고급>개발자 옵션 · 점검 뒤 끄기 권장
+15,디버깅,무선 디버깅,Wireless debugging,Wi-Fi로 페어링해 adb 연결(Android 16+ 위치: 설정>시스템>개발자 옵션),케이블 없이 실기기 점검,공식,같은 네트워크 사람에게 노출될 수 있음 — 공용 Wi-Fi 금지
+16,디버깅,USB 디버깅 인증 취소,Revoke USB debugging authorizations,이전에 허용한 컴퓨터 인증을 모두 지움,점검 끝난 기기 정리,표밖,
+17,디버깅,버그 신고 바로 가기,Bug report shortcut,전원 메뉴에 버그 신고 단추 추가,재현 직후 즉시 신고,표밖,
+18,디버깅,디버깅할 앱 선택,Select debug app,디버거를 붙일 앱을 정함,앱 하나만 대기시키기,공식,
+19,디버깅,디버거 연결 대기,Wait for debugger,선택한 앱이 시작 전에 디버거 연결을 기다림(앱 선택 뒤에만 켜짐),시작 시점 버그(첫 화면 초기화) 잡기,공식,켜 둔 채 잊으면 앱이 안 열림
+20,디버깅,USB로 앱 확인,Verify apps over USB,adb·ADT로 설치한 앱도 유해성 검사,디버그 빌드 설치 시 경고 확인,표밖,
+21,디버깅,로거 버퍼 크기,Logger buffer sizes,logcat 버퍼 크기(64K~16M),긴 시나리오 로그가 잘리지 않게,표밖,
+22,디버깅,로거 데이터를 기기에 영구 저장,Persistent logging,사용 안함·모두·라디오 외 모두·커널만 중 선택,재부팅 뒤에도 남는 로그,공식,
+23,디버깅,가상 위치 앱 선택,Select mock location app,GPS 위치를 가상으로 만드는 앱 선택,위치 기반 기능(보건소 찾기 등)을 다른 지역에서 확인,공식,가상 위치 앱 설치 필요 · 점검 뒤 해제
+24,디버깅,보기 속성 검사 사용,Enable view attribute inspection,View 속성을 mAttributes에 저장 → Layout Inspector에서 확인,레이아웃 문제 디버깅,공식,
+25,디버깅,GPU 디버그 레이어 사용,Enable GPU debug layers,Android 9+ · 저장소의 Vulkan 유효성 검사 계층 로드,그래픽 오류 원인 분석,공식,Vulkan을 쓰는 앱에서만 의미 있음
+26,디버깅,화면 공유 보호 기능 사용 중지,Disable screen-share protections,화면 공유 때 민감 앱 콘텐츠 가리는 시스템 보호를 끔,시연·테스트에서 화면을 그대로 보일 때,공식,"공식 문서: 데모·테스트용만, 영구 설정 금지 · 건강 앱 화면이 노출됨"
+27,디버깅,adb 승인 시간 제한 끄기,Disable adb authorization timeout,adb 승인이 7일 뒤 만료되지 않음,7일 뒤 adb 승인이 자동 만료되는 것을 끔,표밖,
+28,네트워킹,USB 구성 선택,Select USB configuration,충전 전용·파일 전송(MTP)·사진 전송(PTP)·PC에서 모바일 인터넷(RNDIS)·오디오·MIDI,파일 전송·테더링 시험,공식,
+29,네트워킹,블루투스 AVRCP 버전,Bluetooth AVRCP version,블루투스 A/V 장비 제어 프로필 버전,블루투스 오디오 연동 문제 확인,공식,
+30,네트워킹,블루투스 오디오 코덱,Bluetooth audio codec,SBC·AAC·aptX·aptX HD·LDAC 중 선택,소리 안내(복약 알림음)가 블루투스 기기에서 정상인지,공식,
+31,네트워킹,블루투스 오디오 샘플 범위,Bluetooth audio sample rate,초당 샘플 수,음질·자원 사용 균형,공식,
+32,네트워킹,블루투스 오디오 샘플당 비트,Bluetooth audio bits per sample,샘플당 비트 수,음질·파일 크기,공식,
+33,네트워킹,블루투스 오디오 채널 모드,Bluetooth audio channel mode,모노·스테레오,모노 기기에서 안내음 확인,공식,
+34,네트워킹,블루투스 오디오 LDAC 코덱,Bluetooth audio LDAC codec,음질 우선·균형·연결 우선·적응형,연결이 끊기는지,공식,
+35,네트워킹,블루투스 절대 볼륨 사용 안 함,Disable absolute volume,원격 기기 볼륨 문제가 있을 때 절대 볼륨을 끔,블루투스 볼륨 오류 우회 확인,표밖,
+36,네트워킹,무선 디스플레이 인증서,Wireless display certification,Wi-Fi Display 인증 옵션,화면 미러링 시험,공식,
+37,네트워킹,Wi-Fi 상세 로깅,Enable Wi-Fi verbose logging,SSID마다 RSSI 기준 Wi-Fi 로그 수준을 높임,약한 신호에서의 연결 문제 분석,공식,
+38,네트워킹,적극적인 Wi-Fi→셀룰러 전환,Aggressive Wi-Fi to cellular handover,신호가 약할 때 더 빨리 셀룰러로 넘김,Wi-Fi가 불안한 환경에서 요청이 이어지는지,공식,
+39,네트워킹,Wi-Fi 스캔 제한 해제,Wi-Fi scan throttling,Wi-Fi 스캔 횟수 제한 켜고 끔,,표밖,
+40,네트워킹,셀룰러 데이터 항상 켜짐,Mobile data always active,Wi-Fi 중에도 셀룰러를 유지(빠른 전환용),,표밖,배터리 소모
+41,네트워킹,테더링 하드웨어 가속,Tethering hardware acceleration,테더링을 하드웨어로 처리,,표밖,
+42,네트워킹,비공개 DNS,Private DNS,DNS-over-TLS 설정(이 항목은 개발자 옵션 밖 네트워크 설정에도 있음),DNS 차단·실패 때 화면 반응,표밖,
+43,입력,탭한 항목 표시,Show taps,터치한 곳에 원 표시 · 화면 녹화 때 포인터처럼 보임,터치 시나리오를 녹화해 보고할 때 · 터치 목표가 작은지 눈으로 확인,공식,
+44,입력,포인터 위치,Pointer location,화면 위에 X·Y 좌표 막대와 포인터 경로(십자선)를 표시,⭐ 좌표 탭 — 누른 좌표를 읽어 터치 목표 크기·가림·죽은 영역을 확인,공식,46dp 아래·44px 아래 단추를 눌러 보며 좌표와 단추 경계를 대조
+45,그리기,레이아웃 범위 표시,Show layout bounds,클리핑 경계·여백·UI 구조를 선으로 표시,잘림·겹침·여백 확인(웹의 clipped_nav 점검과 같은 목적),공식,
+46,그리기,RTL 레이아웃 방향 강제,Force RTL layout direction,오른쪽→왼쪽 레이아웃 강제,아랍어·히브리어 사용자 대비(해당될 때만),공식,
+47,그리기,창 애니메이션 배율,Window animation scale,창 애니메이션 속도(낮을수록 빠름·끄기 가능),자동 점검 때 0배로 끄면 흔들림이 줄어 안정적 · 5~10배로 늘려 중간 모습 확인,공식,접근성 「움직임 줄이기」와 동작 비교
+48,그리기,전환 애니메이션 배율,Transition animation scale,화면 전환 속도,위와 같음,공식,
+49,그리기,Animator 길이 배율,Animator duration scale,속성 애니메이션 속도,위와 같음,표밖,
+50,그리기,보조 디스플레이 시뮬레이션,Simulate secondary displays,오버레이로 보조 화면 생성(Presentation API),외부 화면 연결 때 앱 반응,공식,
+51,그리기,가장 작은 너비,Smallest width,화면 너비(dp)를 바꿔 태블릿·작은 폰을 흉내,창 크기 등급(600·840dp 경계)에서 레이아웃이 깨지는지,표밖,작은 화면·큰 글자 조합 확인
+52,그리기,화면 표시 크기·글자 크기(접근성 설정),Display size / Font size,개발자 옵션 밖(접근성)에 있음 — 글자 크게 해도 안 깨지는지,고령 사용자 필수 점검,표밖,글자 200%까지
+53,하드웨어 가속 렌더링,색상 공간 시뮬레이션,Simulate color space,전색맹·녹색약·적색약·청색약 시뮬레이션. 스크린샷에는 반영되지 않음,색만으로 구분하는 표시가 없는지(상태 색·그래프),공식,스크린샷에 안 담기므로 화면을 눈으로 보거나 화면 녹화
+54,하드웨어 가속 렌더링,GPU 렌더기 설정,Set GPU renderer,기본 OpenGL ↔ Skia 렌더러 변경,렌더러 차이로 생기는 깨짐,공식,
+55,하드웨어 가속 렌더링,GPU 렌더링 강제,Force GPU rendering,GPU를 쓰지 않는 앱도 2D 그리기에 GPU 사용 강제,,공식,
+56,하드웨어 가속 렌더링,GPU 보기 업데이트 표시,Show GPU view updates,GPU로 그린 화면 요소를 깜박여 표시,불필요하게 자주 다시 그려지는 곳 찾기,공식,
+57,하드웨어 가속 렌더링,하드웨어 레이어 업데이트 표시,Show hardware layers updates,하드웨어 레이어가 갱신될 때 초록으로 표시,,표밖,
+58,하드웨어 가속 렌더링,GPU 오버드로 디버그,Debug GPU overdraw,같은 픽셀이 한 프레임에 몇 번 그려졌는지 색으로 표시(파랑 1·초록 2·분홍 3·빨강 4+),⭐ 겹겹이 그리는 배경·그림자 찾기 — 첫 화면에 빨강이 많으면 가벼워질 곳,공식,
+59,하드웨어 가속 렌더링,사각형이 아닌 클립 작업 디버그,Debug non-rectangular clip operations,사각형이 아닌 클리핑 영역을 표시,둥근 모서리 클리핑 비용,공식,
+60,하드웨어 가속 렌더링,4x MSAA 강제,Force 4x MSAA,OpenGL ES 2.0 앱에 4배 멀티샘플 안티앨리어싱,그래픽 품질·비용,공식,
+61,하드웨어 가속 렌더링,HW 오버레이 사용 안 함,Disable HW overlays,하드웨어 오버레이를 끄고 GPU로 합성,화면 깜박임·합성 문제 원인 구분,공식,전력·성능이 더 듦
+62,하드웨어 가속 렌더링,강제 다크,Override force-dark,앱에 어두운 테마를 강제,다크에서 글자·배경 대비가 무너지는지,표밖,
+63,미디어,USB 오디오 라우팅 사용 중지,Disable USB audio routing,USB로 연결한 외부 오디오 기기로 자동 라우팅을 끔,Android 11+는 RECORD_AUDIO 권한이 없으면 USB 오디오 접근 때마다 허용 경고,공식,
+64,모니터링,엄격 모드 사용,Strict mode enabled,주 스레드에서 오래 걸리는 작업이 있으면 화면을 깜박임,앱 시작·스크롤 때 느려지는 지점,표밖,
+65,모니터링,CPU 사용량 표시,Show CPU usage,화면 위에 CPU 사용량 오버레이,,표밖,최신 Android에선 제거된 기기 있음
+66,모니터링,GPU 렌더링 프로필(막대),Profile GPU rendering,프레임별 렌더링 시간을 막대로 표시(초록선 16ms 기준),⭐ 스크롤·전환에서 막대가 선을 넘는 구간 = 끊김,공식,adb dumpsys gfxinfo로도 수치 확인
+67,모니터링,HWUI 렌더링 프로파일,Profile HWUI rendering,adb shell dumpsys gfxinfo로 프레임 통계,수치로 남길 때,표밖,
+68,모니터링,서피스 업데이트 표시,Show surface updates,갱신되는 창 영역 전체를 깜박임,불필요한 전체 갱신,표밖,
+69,모니터링,시스템 트레이스 사용,Enable traces / System tracing,Perfetto 트레이스 기록,깊은 성능 분석,표밖,
+70,앱,활동 유지 안 함,Don't keep activities,화면을 벗어나는 즉시 액티비티 파괴,저장되지 않은 입력·복용 기록이 사라지는지(상태 복원),공식,⭐ 복약·증상 입력 도중 다른 앱에 갔다 와서 값이 남는지
+71,앱,백그라운드 프로세스 수 제한,Background process limit,백그라운드에서 동시에 돌 수 있는 프로세스 수(표준·0~4개),메모리 부족 상황에서 알림·복약 일정이 살아있는지,공식,0이면 강하게 제한됨
+72,앱,모든 ANR 표시,Show all ANRs,백그라운드 앱의 「응답 없음」도 대화상자로 표시,숨은 멈춤 찾기,표밖,
+73,앱,ShortcutManager 비율 제한 재설정,Reset ShortcutManager rate-limiting,단축키 API 호출 제한을 되돌림,단축키 반복 시험,공식,
+74,앱,알림 채널 경고 표시,Show notification channel warnings,채널 없이 올린 알림이 있으면 경고,알림이 채널 설정을 따르는지(복약 알림),표밖,
+75,앱,대기 모드 앱,Standby apps,앱의 배터리 대기 버킷 확인·변경,알림이 늦게 오거나 안 오는 원인,표밖,알림 앱은 이 설정이 가장 흔한 원인 중 하나
+76,앱,프로세스 통계,Process stats,앱별 메모리·실행 시간,,표밖,
+77,앱,권한 모니터링 사용 안 함,Disable permission monitoring,권한 사용 모니터링을 끔,,표밖,점검 외에는 두지 말 것
