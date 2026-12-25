@@ -34,13 +34,15 @@ jobs:
         run: node claude-qa/run_qa.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
       - name: 화면 평가(이미징 평가, 무료 · 읽기만)
         run: node claude-qa/visual_eval.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+      - name: 사용자 시험 (가상 값 · 밖으로 보내지 않음)
+        run: node claude-qa/user_test.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }} || echo "사용자 시험이 멈췄어요. 보고서를 확인해 주세요."
       - name: 심화 점검(보안·네트워크·저장소·유지보수, 200점 기준 · 읽기만)
         run: node claude-qa/deep_scan.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }} || echo '심화 점검 실패(다음 회차 다시)'
       - name: 결과를 DB에 쌓기
         run: |
           git config user.name "claude-qa-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add claude-qa/db/qa_runs.csv claude-qa/db/visual_runs.csv claude-qa/reports/latest.md claude-qa/reports/visual_latest.md claude-qa/reports/run_*.md
+          git add claude-qa/db/qa_runs.csv claude-qa/db/visual_runs.csv claude-qa/reports/latest.md claude-qa/reports/visual_latest.md claude-qa/reports/run_*.md claude-qa/db/user_test_runs.csv claude-qa/reports/user_test_latest.md
           git add claude-qa/db/deep_runs.csv claude-qa/reports/deep_latest.md claude-qa/reports/deep_*.md 2>/dev/null || true
           git diff --cached --quiet || git commit -m "claude-qa: 점검 결과 $(date -u +%F)"
           git pull --rebase --autostash && git push

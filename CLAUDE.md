@@ -18,6 +18,7 @@
 | `claude-qa/prompts/llm_visual_review.md` | LLM이 찍은 화면을 직접 보고 5갈래로 비평·점수 매기는 프롬프트 |
 | `claude-qa/api_scout.mjs` · `db/api_catalog.csv` | 무료 점검 도구·API를 찾아 목록을 갱신(켜지는 않음 · 키·돈 드는 것은 대표님 허락 전에 부르지 않음) |
 | `claude-qa/web_features_scout.mjs` · `db/web_features_watch.csv` | 최신 화면 웹 표준(접기·떠 있는 창·애니메이션 등)이 어느 브라우저에서 되는지 web-features 공식 데이터로 매주 갱신 · Baseline 이 아닌 것은 없어도 동작하는 덤으로만 씀(C26) |
+| `claude-qa/user_test.mjs` · `db/user_personas.csv` · `db/user_test_runs.csv` | 사용자 시험(C28): 사용자·목표를 정하고 양식마다 시험 계획(빈 채로·정상·칸 빼기·틀린 형식·긴 글·반대 선택·넘침)을 세워 가상 값으로 돌림. 밖으로 나가는 요청은 막고 나갈 내용만 확인. 사용자가 없는 화면은 계획만 적음 |
 | `claude-qa/FIX-LOOP.md` · `PRO-PATTERNS.md` · `db/pro_patterns.csv` | 고치기 전 보관·끝까지 고치는 순서 · 전문 디자인 시스템에서 가져온 기준 |
 | `claude-qa/reports/` | 실행 보고 (`latest.md` 화면 점검, `latest_tree.md` 페이지 트리가 가장 최근) |
 | `.claude/skills/ux-qa/` | 「QA 한 바퀴」 절차 |

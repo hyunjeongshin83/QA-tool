@@ -42,7 +42,7 @@ node claude-qa/run_qa.mjs
 ## 200점 기준 — 심화 점검 (2026-12-25 추가)
 
 화면 점검이 100점에 닿은 뒤에도 더 나아지도록, `node claude-qa/deep_scan.mjs` 가 **보안 40 · 네트워크 30 · 데이터 저장소 15 · 유지보수 15 = 100점**을 더 잽니다.
-화면 점검 100 + 심화 100 = **200점 기준**. 보고 `reports/deep_latest.md`, 기록 `db/deep_runs.csv`, 배점과 근거 [`DEEP-SCAN.md`](DEEP-SCAN.md), 항목 C28~C31.
+화면 점검 100 + 심화 100 = **200점 기준**. 보고 `reports/deep_latest.md`, 기록 `db/deep_runs.csv`, 배점과 근거 [`DEEP-SCAN.md`](DEEP-SCAN.md), 항목 C29~C32.
 GET 만 보내고, 찾은 비밀값 후보는 종류와 개수만 적습니다(공개 저장소).
 
 ## 페이지 트리 수집 (2026-12-21 추가)
