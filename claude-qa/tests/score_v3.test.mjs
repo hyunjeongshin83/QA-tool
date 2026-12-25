@@ -40,3 +40,10 @@ test('막지 않는 헤더 값은 점수를 주지 않음(frame-ancestors *, COO
   assert.equal(r.lost.length, 3);
   assert.equal(headerScore({ ...goodHeaders, 'x-frame-options': '', 'content-security-policy': "frame-ancestors 'self' https://example.org" }).score, 6);
 });
+
+import { median, medianVitals } from '../score_v3.mjs';
+test('성능은 세 번 잰 가운데 값', () => {
+  assert.equal(median([3, 1, 2]), 2);
+  assert.equal(median([5, null, 1]), 1); // 짝수 개면 아래쪽 가운데
+  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300 });
+});

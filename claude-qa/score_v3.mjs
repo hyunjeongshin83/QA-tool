@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
-export const RUBRIC = 'v3';
+export const RUBRIC = 'v3.1'; // v3.1: 한글 글꼴(Noto CJK)을 깐 점검 컴퓨터에서, 성능은 세 번 재서 가운데 값
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -64,6 +64,10 @@ export function headerScore(h) {
   if (!/^same-origin(-allow-popups)?$/.test(coop)) lost.push({ area: 'security', p: 1, msg: coop ? `Cross-Origin-Opener-Policy 값이 막지 않아요(${coop})` : 'Cross-Origin-Opener-Policy 헤더 없음' });
   return { score: 6 - lost.reduce((s, x) => s + x.p, 0), lost };
 }
+
+export const PERF_RUNS = 3;
+export const median = xs => { const a = xs.filter(x => x != null && !Number.isNaN(x)).sort((p, q) => p - q); return a.length ? a[Math.floor((a.length - 1) / 2)] : null; };
+export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: median(vs.map(v => v && v.cls)), tbt: median(vs.map(v => v && v.tbt)) });
 
 const scale = (v, from, to) => Math.round((v / from) * to * 10) / 10;
 
@@ -168,7 +172,10 @@ async function main() {
   const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const results = [];
   for (const t of targets) {
-    const m = await measurePage(browser, t.url);
+    // 성능은 세 번 재서 항목마다 가운데 값을 쓴다(한 번 잰 값은 흔들림이 큼)
+    const tries = []; for (let k = 0; k < PERF_RUNS; k++) tries.push(await measurePage(browser, t.url));
+    const okTries = tries.filter(x => !x.err);
+    const m = okTries.length ? { headers: okTries[0].headers, vitals: medianVitals(okTries.map(x => x.vitals)), err: '' } : tries[0];
     const rules = {};
     let axeOk = true;
     for (const vp of [390, 1366]) { const r = await runAxe(browser, t.url, vp, AXE); if (!r) { axeOk = false; continue; } for (const v of r) rules[v.id] = rules[v.id] ? { ...v, nodes: Math.max(rules[v.id].nodes, v.nodes) } : v; }
@@ -182,7 +189,7 @@ async function main() {
 
   const now = new Date().toISOString();
   const order = ['a11y', 'ux', 'perf', 'security', 'network', 'storage', 'maintenance'];
-  let md = `# 통합 100점 기준 ${RUBRIC} · ${now.slice(0, 16)}Z\n\n기준과 근거: \`claude-qa/SCORE-V3.md\`. 성능은 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 한 번 잰 실험실 값이라 회차마다 조금 흔들려요.\n\n`;
+  let md = `# 통합 100점 기준 ${RUBRIC} · ${now.slice(0, 16)}Z\n\n기준과 근거: \`claude-qa/SCORE-V3.md\`. 성능은 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 세 번 잰 가운데 값이에요(실험실 값). v3.1부터 한글 글꼴을 깐 점검 컴퓨터에서 재서 v3 점수와 바로 견줄 수 없어요.\n\n`;
   md += `| 화면 | 총점/100 | ${order.map(k => `${AREA_KO[k]}/${CAP[k]}`).join(' | ')} | LCP | CLS | TBT |\n|---|---|${order.map(() => '---').join('|')}|---|---|---|\n`;
   for (const r of results) md += `| ${r.id} ${r.app} | **${r.total}** | ${order.map(k => r.parts[k]).join(' | ')} | ${r.vitals?.lcp ? (r.vitals.lcp / 1000).toFixed(1) + '초' : '—'} | ${r.vitals?.cls != null ? r.vitals.cls.toFixed(2) : '—'} | ${r.vitals?.tbt != null ? Math.round(r.vitals.tbt) + 'ms' : '—'} |\n`;
   md += '\n## 감점 이유(큰 것부터)\n';
