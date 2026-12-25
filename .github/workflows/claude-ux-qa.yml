@@ -36,6 +36,8 @@ jobs:
         run: node claude-qa/visual_eval.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
       - name: 사용자 시험 (가상 값 · 밖으로 보내지 않음)
         run: node claude-qa/user_test.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }} || echo "사용자 시험이 멈췄어요. 보고서를 확인해 주세요."
+      - name: 심화 점검 시험(head 정책만 세는지)
+        run: node --test claude-qa/tests/html_head.test.mjs
       - name: 심화 점검(보안·네트워크·저장소·유지보수, 200점 기준 · 읽기만)
         run: node claude-qa/deep_scan.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }} || echo '심화 점검 실패(다음 회차 다시)'
       - name: 결과를 DB에 쌓기
