@@ -1,0 +1,201 @@
+// MedIT Claude QA — 심화 점검(100점): 보안 · 네트워크 · 데이터 저장소 · 유지보수.
+// 화면 점검(run_qa.mjs, 100점)과 더해 「200점 기준」을 만든다. 근거와 기준은 claude-qa/DEEP-SCAN.md.
+// 쓰는 법:  node claude-qa/deep_scan.mjs [--only T01,T08] [--out claude-qa/reports] [--map "https://공개/=http://localhost:8800/"]
+// 필요: Node 22 (fetch 내장). 더 깔 것 없음.
+// 읽기만 한다: GET 요청만 보내고, 양식 제출·로그인·결제는 하지 않는다. 쪽마다 파일은 최대 30개만 받는다.
+// 찾은 비밀값 후보는 종류와 위치만 적고 글자는 한 자도 옮기지 않는다(공개 저장소).
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+const ONLY = (opt('--only', '') || '').split(',').filter(Boolean);
+const OUT = path.resolve(opt('--out', path.join(HERE, 'reports')));
+const MAP = (opt('--map', '') || '').split(';').filter(Boolean).map(x => x.split('='));
+const mapUrl = u => { for (const [a, b] of MAP) if (u.startsWith(a)) return b + u.slice(a.length); return u; };
+const UA = 'Mozilla/5.0 (compatible; claude-qa-bot/1.0; +https://github.com/hyunjeongshin83/qa-tool)';
+const MAX_ASSETS = 30;
+
+function readCsv(file) {
+  const txt = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (q) { if (c === '"' && txt[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  const [head, ...body] = rows.filter(r => r.some(x => x !== ''));
+  return body.map(r => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ''])));
+}
+
+async function get(url, { asText = true } = {}) {
+  const t0 = performance.now();
+  try {
+    const res = await fetch(mapUrl(url), { headers: { 'user-agent': UA, 'accept-encoding': 'gzip, br' }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
+    const ttfb = performance.now() - t0;
+    const buf = Buffer.from(await res.arrayBuffer());
+    return { ok: res.ok, status: res.status, url: res.url, redirected: res.redirected, headers: res.headers, ttfb, ms: performance.now() - t0, bytes: buf.length, text: asText ? buf.toString('utf8') : '' };
+  } catch (e) { return { ok: false, status: 0, error: String(e.message || e).slice(0, 80), ttfb: performance.now() - t0, bytes: 0, text: '', headers: new Headers() }; }
+}
+
+// 비밀값 후보: 브라우저로 나가면 안 되는 것만 감점. 글자는 돌려주지 않고 종류만.
+const SECRET = [
+  ['Anthropic 키', /sk-ant-[A-Za-z0-9_-]{20,}/g],
+  ['OpenAI 키', /sk-(proj-)?[A-Za-z0-9_-]{32,}/g],
+  ['GitHub 토큰', /\b(ghp|gho|ghs|ghu)_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}/g],
+  ['Slack 토큰', /xox[abprs]-[A-Za-z0-9-]{20,}/g],
+  ['개인 키', /-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----/g],
+  ['AWS 접근 키', /\bAKIA[0-9A-Z]{16}\b/g],
+];
+// 브라우저에 두는 게 보통인 공개용 키: 감점 없이 "확인"만.
+const PUBLIC_KEY = [
+  ['Google 웹 키(AIza)', /AIza[0-9A-Za-z_-]{35}/g],
+];
+// Supabase JWT 중 role 이 service_role 인 것만 감점(anon 은 공개용).
+function jwtRoles(text) {
+  const out = [];
+  for (const m of text.matchAll(/eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g)) {
+    try { const p = JSON.parse(Buffer.from(m[0].split('.')[1], 'base64url').toString('utf8')); if (p && p.role) out.push(p.role); } catch {}
+  }
+  return out;
+}
+
+const PII_KEYS = /localStorage\.setItem\(\s*['"`][^'"`]*(patient|phone|tel|rrn|jumin|주민|환자|ssn|birth|address)[^'"`]*['"`]/gi;
+
+function listAssets(html, base) {
+  const out = [];
+  const add = (u, kind, tag) => { try { const abs = new URL(u, base); out.push({ url: abs.href, kind, tag, same: abs.origin === new URL(base).origin, http: abs.protocol === 'http:' }); } catch {} };
+  for (const m of html.matchAll(/<script\b([^>]*)>/gi)) { const a = m[1]; const s = /\bsrc=["']([^"']+)["']/i.exec(a); if (s) add(s[1], 'js', a); }
+  for (const m of html.matchAll(/<link\b([^>]*)>/gi)) { const a = m[1]; if (/rel=["'][^"']*stylesheet/i.test(a)) { const h = /\bhref=["']([^"']+)["']/i.exec(a); if (h) add(h[1], 'css', a); } }
+  for (const m of html.matchAll(/<(img|iframe|source|video|audio)\b[^>]*\bsrc=["']([^"']+)["']/gi)) add(m[2], m[1].toLowerCase(), '');
+  return out;
+}
+
+function pinned(u) {
+  // CDN 주소에 판(버전)이 박혀 있는지. @latest 나 판 없는 주소는 업데이트가 몰래 들어온다.
+  if (/@latest\b|\/latest\//i.test(u)) return false;
+  if (/(cdn\.jsdelivr\.net|unpkg\.com|esm\.sh|cdnjs\.cloudflare\.com)/i.test(u)) return /@\d|\/\d+\.\d+/.test(u);
+  return true;
+}
+
+async function scan(t) {
+  const notes = []; const pen = { security: 0, network: 0, storage: 0, maintenance: 0 };
+  const lose = (area, p, msg) => { pen[area] += p; notes.push(`${msg} −${p}`); };
+  const info = []; const say = m => info.push(m);
+  const page = await get(t.url);
+  if (!page.ok) return { id: t.id, app: t.app, url: t.url, score: 0, parts: { security: 0, network: 0, storage: 0, maintenance: 0 }, notes: [`쪽을 못 받음(${page.status || page.error})`], info: [] };
+  const h = page.headers; const html = page.text; const finalUrl = page.url || t.url;
+  const meta = name => new RegExp(`<meta[^>]+http-equiv=["']${name}["'][^>]*>`, 'i').test(html);
+  const metaName = name => new RegExp(`<meta[^>]+name=["']${name}["'][^>]*>`, 'i').test(html);
+
+  // ── 보안 40점
+  if (!/^https:/i.test(t.url)) lose('security', 10, 'HTTPS 가 아니에요');
+  if (!h.get('content-security-policy') && !meta('Content-Security-Policy')) lose('security', 6, '콘텐츠 보안 정책(CSP)이 없어요 — 헤더를 못 바꾸면 <meta http-equiv> 로');
+  if (!h.get('referrer-policy') && !metaName('referrer')) lose('security', 3, '리퍼러 정책이 없어요 — <meta name="referrer" content="strict-origin-when-cross-origin">');
+  if (/^https:/i.test(finalUrl) && !h.get('strict-transport-security')) lose('security', 3, 'HSTS 헤더가 없어요(호스팅 설정)');
+  if (!h.get('x-content-type-options')) say('X-Content-Type-Options 헤더 없음(호스팅이 정하는 값, 감점 없음)');
+  const assets = listAssets(html, finalUrl);
+  const mixed = assets.filter(a => a.http);
+  if (/^https:/i.test(finalUrl) && mixed.length) lose('security', Math.min(6, mixed.length * 2), `https 쪽에서 http 로 부르는 파일 ${mixed.length}개`);
+  const extJs = assets.filter(a => a.kind === 'js' && !a.same);
+  const noSri = extJs.filter(a => !/\bintegrity=/i.test(a.tag));
+  if (noSri.length) lose('security', Math.min(6, noSri.length * 2), `밖에서 부르는 스크립트 ${noSri.length}개에 무결성(SRI) 표시가 없어요`);
+  const blank = [...html.matchAll(/<a\b[^>]*target=["']_blank["'][^>]*>/gi)].filter(m => !/rel=["'][^"']*(noopener|noreferrer)/i.test(m[0])).length;
+  if (blank) lose('security', Math.min(3, blank), `새 창 링크 ${blank}개에 rel="noopener" 가 없어요`);
+
+  // ── 네트워크 30점
+  if (page.ttfb > 800) lose('network', Math.min(8, Math.round((page.ttfb - 800) / 200) + 2), `첫 응답이 ${Math.round(page.ttfb)}ms 예요(권장 800ms 이하)`);
+  if (page.bytes > 200_000) lose('network', Math.min(5, Math.round((page.bytes - 200_000) / 100_000) + 1), `HTML 이 ${Math.round(page.bytes / 1024)}KB 예요(권장 200KB 이하)`);
+  if (!/gzip|br|zstd/i.test(h.get('content-encoding') || '') && page.bytes > 10_000) lose('network', 4, 'HTML 이 압축되지 않고 와요');
+  const same = assets.filter(a => a.same && (a.kind === 'js' || a.kind === 'css' || a.kind === 'img')).slice(0, MAX_ASSETS);
+  let jsCss = 0, broken = [], noCache = 0, allText = html;
+  for (const a of same) {
+    const r = await get(a.url, { asText: a.kind !== 'img' });
+    if (!r.ok) { broken.push(`${a.kind} ${new URL(a.url).pathname} (${r.status || r.error})`); continue; }
+    if (a.kind !== 'img') { jsCss += r.bytes; if (a.kind === 'js') allText += '\n' + r.text; }
+    if (!r.headers.get('cache-control') && !r.headers.get('etag')) noCache++;
+  }
+  // 쪽 안 스크립트도 비밀값·저장소 검사에 넣는다
+  if (jsCss > 500_000) lose('network', Math.min(5, Math.round((jsCss - 500_000) / 250_000) + 1), `같은 사이트 JS·CSS 가 ${Math.round(jsCss / 1024)}KB 예요(권장 500KB 이하)`);
+  if (noCache) lose('network', Math.min(4, noCache), `캐시 표시(cache-control·etag)가 없는 파일 ${noCache}개`);
+  if (broken.length) lose('network', Math.min(8, broken.length * 2), `열리지 않는 파일 ${broken.length}개: ${broken.slice(0, 3).join(' · ')}`);
+  if (page.redirected) say(`주소가 한 번 넘어가요 → ${new URL(finalUrl).pathname}`);
+
+  // ── 데이터 저장소 15점
+  const found = [];
+  for (const [name, re] of SECRET) { const n = (allText.match(re) || []).length; if (n) found.push(`${name} ${n}개`); }
+  const roles = jwtRoles(allText);
+  if (roles.includes('service_role')) found.push('Supabase 관리자 키(service_role) 1개 이상');
+  if (found.length) lose('storage', 15, `브라우저로 나가면 안 되는 비밀값 후보: ${found.join(' · ')} — 글자는 보고서에 옮기지 않음, 바로 키를 바꾸고 서버로 옮길 것`);
+  for (const [name, re] of PUBLIC_KEY) { const n = (allText.match(re) || []).length; if (n) say(`${name} ${n}개 — 공개용 키라 감점 없음. 쓰는 곳(도메인·API) 제한이 걸려 있는지 콘솔에서 확인`); }
+  if (roles.some(r => r === 'anon')) say('Supabase 공개 키(anon) 있음 — 감점 없음. 표마다 접근 규칙(RLS)이 켜져 있어야 안전');
+  const pii = [...allText.matchAll(PII_KEYS)].length;
+  if (pii) lose('storage', Math.min(6, pii * 3), `브라우저 저장소에 개인정보로 보이는 이름의 값을 넣는 곳 ${pii}개`);
+  const stores = ['localStorage', 'sessionStorage', 'indexedDB'].filter(k => allText.includes(k));
+  if (stores.length) say(`브라우저 저장: ${stores.join(', ')}`);
+  const backends = [['Supabase', /supabase\.co/], ['Firebase', /firebaseio\.com|firebaseapp\.com|firestore\.googleapis/], ['Google Apps Script', /script\.google\.com/], ['Netlify Functions', /\.netlify\/functions/]].filter(([, re]) => re.test(allText)).map(([n]) => n);
+  if (backends.length) say(`밖 데이터 저장소: ${backends.join(', ')}`);
+  const cookies = h.getSetCookie ? h.getSetCookie() : [];
+  const weak = cookies.filter(c => !/;\s*secure/i.test(c) || !/;\s*samesite=/i.test(c));
+  if (weak.length) lose('storage', Math.min(4, weak.length * 2), `쿠키 ${weak.length}개에 Secure·SameSite 가 빠졌어요`);
+
+  // ── 유지보수 15점
+  if (!/^\s*<!doctype html>/i.test(html)) lose('maintenance', 2, '<!DOCTYPE html> 이 맨 앞에 없어요');
+  if (!/<html[^>]+\blang=/i.test(html)) lose('maintenance', 2, '<html lang> 이 없어요');
+  if (!metaName('viewport')) lose('maintenance', 3, '휴대폰 화면 설정(meta viewport)이 없어요');
+  const unpinned = assets.filter(a => !a.same && (a.kind === 'js' || a.kind === 'css') && !pinned(a.url));
+  if (unpinned.length) lose('maintenance', Math.min(6, unpinned.length * 2), `판이 고정 안 된 밖 파일 ${unpinned.length}개(@latest 등)`);
+  const inlineJs = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].reduce((s, m) => s + m[1].length, 0);
+  if (inlineJs > 150_000) lose('maintenance', 2, `쪽 안에 직접 쓴 스크립트가 ${Math.round(inlineJs / 1024)}KB 예요 — 나눠 두면 고치기 쉬워요`);
+  if (/console\.log\(/.test(allText)) say('console.log 가 남아 있어요(감점 없음)');
+
+  const cap = { security: 40, network: 30, storage: 15, maintenance: 15 };
+  const parts = Object.fromEntries(Object.keys(cap).map(k => [k, Math.max(0, cap[k] - pen[k])]));
+  const score = Object.values(parts).reduce((a, b) => a + b, 0);
+  return { id: t.id, app: t.app, url: t.url, score, parts, notes, info, ttfb: Math.round(page.ttfb), html_kb: Math.round(page.bytes / 1024), jscss_kb: Math.round(jsCss / 1024), assets: same.length };
+}
+
+const targets = readCsv(path.join(HERE, 'db', 'targets.csv')).filter(t => !ONLY.length || ONLY.includes(t.id));
+const results = [];
+for (const t of targets) { const r = await scan(t); results.push(r); process.stdout.write(`${t.id} 심화 ${r.score}점\n`); }
+
+// 화면 점검 점수(가장 낮은 폭)를 더해 200점 기준을 만든다
+const uxBy = {};
+try {
+  const runs = readCsv(path.join(HERE, 'db', 'qa_runs.csv'));
+  // 화면마다 가장 최근 실행의 가장 낮은 폭 점수
+  const lastAt = {};
+  for (const r of runs) { const id = r.target || r.id; if (!lastAt[id] || r.run_at > lastAt[id]) lastAt[id] = r.run_at; }
+  for (const r of runs) { const id = r.target || r.id; if (r.run_at === lastAt[id] && r.score !== '') uxBy[id] = Math.min(uxBy[id] ?? 100, +r.score); }
+} catch {}
+
+fs.mkdirSync(OUT, { recursive: true });
+const stamp = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', 'T');
+const now = new Date().toISOString();
+let md = `# 심화 점검(보안·네트워크·저장소·유지보수) ${now.slice(0, 16)}Z\n\n`;
+md += '기준과 근거는 `claude-qa/DEEP-SCAN.md`. 화면 점검 100점 + 심화 100점 = 200점 기준. 비밀값 후보는 종류만 적어요.\n\n';
+md += '| 화면 | 200점 기준 | 화면 점검 | 심화 | 보안/40 | 네트워크/30 | 저장소/15 | 유지보수/15 | 첫 응답 | HTML | JS·CSS |\n|---|---|---|---|---|---|---|---|---|---|---|\n';
+for (const r of results) {
+  const ux = uxBy[r.id]; const tot = ux === undefined ? '—' : ux + r.score;
+  md += `| ${r.id} ${r.app} | ${tot} | ${ux ?? '—'} | ${r.score} | ${r.parts.security} | ${r.parts.network} | ${r.parts.storage} | ${r.parts.maintenance} | ${r.ttfb ?? '—'}ms | ${r.html_kb ?? '—'}KB | ${r.jscss_kb ?? '—'}KB |\n`;
+}
+md += '\n## 세부\n';
+for (const r of results) {
+  if (!r.notes.length && !r.info.length) continue;
+  md += `\n### ${r.id} ${r.app}\n`;
+  for (const n of r.notes) md += `- ${n}\n`;
+  for (const n of r.info) md += `- (참고) ${n}\n`;
+}
+fs.writeFileSync(path.join(OUT, 'deep_latest.md'), md);
+fs.writeFileSync(path.join(OUT, `deep_${stamp}.md`), md);
+const csv = path.join(HERE, 'db', 'deep_runs.csv');
+if (!fs.existsSync(csv)) fs.writeFileSync(csv, 'run_at,id,ux_score,deep_score,security,network,storage,maintenance,ttfb_ms,html_kb,jscss_kb,assets\n');
+fs.appendFileSync(csv, results.map(r => [now, r.id, uxBy[r.id] ?? '', r.score, r.parts.security, r.parts.network, r.parts.storage, r.parts.maintenance, r.ttfb ?? '', r.html_kb ?? '', r.jscss_kb ?? '', r.assets ?? ''].join(',')).join('\n') + '\n');
+console.log(`보고: ${path.join(OUT, 'deep_latest.md')}`);
