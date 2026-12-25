@@ -13,6 +13,7 @@
 | `design_prefs.csv` | 16 | 대표님이 말한 디자인 선호(말한 날짜·확정 여부) |
 | `research_log.csv` | — | 디자인 리서치 기록(주간 실행이 채움) |
 | `qa_runs.csv` | 실행마다 | 화면 × 폭마다 찾은 개수와 점수 |
+| `android_dev_options.csv` | 77 | 안드로이드 개발자 옵션 77종 · 공식 문서(47)와 일반 지식(30) 구분 · QA에서 쓸 곳 — 설명은 [`ANDROID-DEV-OPTIONS.md`](ANDROID-DEV-OPTIONS.md) |
 | `web_apis.csv` | 24 | 최신 표준 Web API 24종 · 공식 문서 주소 · 우리 앱에서 쓸 곳(`qa_use`) — 설명은 [`WEB-APIS.md`](WEB-APIS.md) |
 
 ## 돌리기
