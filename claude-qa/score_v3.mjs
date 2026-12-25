@@ -8,7 +8,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import puppeteer from 'puppeteer';
 
 export const RUBRIC = 'v3';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -159,6 +158,7 @@ async function main() {
   const NAMES = { clipped_nav: '메뉴 잘림', hidden_menu: '숨은 메뉴', overflow: '가로 넘침', small_font: '작은 글씨', small_input: '작은 입력칸', small_tap: '작은 터치', covered: '가림', img_broken: '깨진 이미지', img_noalt: 'alt 없음', unnamed: '이름 없는 단추', dup_label: '같은 이름 다른 곳', dead_hash: '죽은 # 링크', dead_links: '깨진 링크', console_errors: '콘솔 오류', raw_error_text: '내부 값 노출', forms_without_consent: '동의 칸 없는 양식', long_mailto: '긴 mailto', load_error: '열리지 않음' };
   let deep = {}; try { for (const r of JSON.parse(fs.readFileSync(path.join(OUT, 'deep_latest.json'), 'utf8')).results) deep[r.id] = r; } catch {}
 
+  const { default: puppeteer } = await import('puppeteer'); // 시험(npm test)은 puppeteer 없이 돌도록 여기서 불러옴
   const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const results = [];
   for (const t of targets) {
