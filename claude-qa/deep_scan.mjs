@@ -49,8 +49,9 @@ async function get(url, { asText = true } = {}) {
 
 // 비밀값 후보: 브라우저로 나가면 안 되는 것만 감점. 글자는 돌려주지 않고 종류만.
 const SECRET = [
-  ['Anthropic 키', /sk-ant-[A-Za-z0-9_-]{20,}/g],
-  ['OpenAI 키', /sk-(proj-)?[A-Za-z0-9_-]{32,}/g],
+  // 앞이 글자·숫자·_·- 이면 키가 아님(task-…, desk-… 같은 이름이 sk- 를 품는 오탐을 막음)
+  ['Anthropic 키', /(?<![A-Za-z0-9_-])sk-ant-[A-Za-z0-9_-]{20,}/g],
+  ['OpenAI 키', /(?<![A-Za-z0-9_-])sk-(proj-|svcacct-|admin-)?[A-Za-z0-9_-]{32,}/g],
   ['GitHub 토큰', /\b(ghp|gho|ghs|ghu)_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}/g],
   ['Slack 토큰', /xox[abprs]-[A-Za-z0-9-]{20,}/g],
   ['개인 키', /-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----/g],
@@ -133,7 +134,9 @@ async function scan(t) {
 
   // ── 데이터 저장소 15점
   const found = [];
-  for (const [name, re] of SECRET) { const n = (allText.match(re) || []).length; if (n) found.push(`${name} ${n}개`); }
+  // 진짜 키는 대문자·소문자·숫자가 섞여 있다. 소문자-하이픈 이름(css 클래스·주소 조각)은 빼고 센다
+  const keyLike = v => /[A-Z]/.test(v) && /[a-z]/.test(v) && /\d/.test(v);
+  for (const [name, re] of SECRET) { const n = (allText.match(re) || []).filter(v => name === '개인 키' || keyLike(v)).length; if (n) found.push(`${name} ${n}개`); }
   const roles = jwtRoles(allText);
   if (roles.includes('service_role')) found.push('Supabase 관리자 키(service_role) 1개 이상');
   if (found.length) lose('storage', 15, `브라우저로 나가면 안 되는 비밀값 후보: ${found.join(' · ')} — 글자는 보고서에 옮기지 않음, 바로 키를 바꾸고 서버로 옮길 것`);
