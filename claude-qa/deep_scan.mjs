@@ -16,6 +16,8 @@ const ONLY = (opt('--only', '') || '').split(',').filter(Boolean);
 const OUT = path.resolve(opt('--out', path.join(HERE, 'reports')));
 const MAP = (opt('--map', '') || '').split(';').filter(Boolean).map(x => x.split('='));
 const mapUrl = u => { for (const [a, b] of MAP) if (u.startsWith(a)) return b + u.slice(a.length); return u; };
+// 사본(--map)으로 받은 주소를 원래 공개 주소로 되돌린다: 같은 사이트 판단·HTTPS 판단은 원래 주소로 한다
+const unmapUrl = u => { for (const [a, b] of MAP) if (u.startsWith(b)) return a + u.slice(b.length); return u; };
 const UA = 'Mozilla/5.0 (compatible; claude-qa-bot/1.0; +https://github.com/hyunjeongshin83/qa-tool)';
 const MAX_ASSETS = 30;
 
@@ -91,12 +93,13 @@ async function scan(t) {
   const info = []; const say = m => info.push(m);
   const page = await get(t.url);
   if (!page.ok) return { id: t.id, app: t.app, url: t.url, score: 0, parts: { security: 0, network: 0, storage: 0, maintenance: 0 }, notes: [`쪽을 못 받음(${page.status || page.error})`], info: [] };
-  const h = page.headers; const html = page.text; const finalUrl = page.url || t.url;
+  const h = page.headers; const html = page.text; const finalUrl = unmapUrl(page.url || t.url);
   const meta = name => new RegExp(`<meta[^>]+http-equiv=["']${name}["'][^>]*>`, 'i').test(html);
   const metaName = name => new RegExp(`<meta[^>]+name=["']${name}["'][^>]*>`, 'i').test(html);
 
   // ── 보안 40점
   if (!/^https:/i.test(t.url)) lose('security', 10, 'HTTPS 가 아니에요');
+  else if (!/^https:/i.test(finalUrl)) lose('security', 10, `https 주소가 http 로 넘어가요 → ${finalUrl}`);
   if (!h.get('content-security-policy') && !meta('Content-Security-Policy')) lose('security', 6, '콘텐츠 보안 정책(CSP)이 없어요 — 헤더를 못 바꾸면 <meta http-equiv> 로');
   if (!h.get('referrer-policy') && !metaName('referrer')) lose('security', 3, '리퍼러 정책이 없어요 — <meta name="referrer" content="strict-origin-when-cross-origin">');
   if (/^https:/i.test(finalUrl) && !h.get('strict-transport-security')) lose('security', 3, 'HSTS 헤더가 없어요(호스팅 설정)');
