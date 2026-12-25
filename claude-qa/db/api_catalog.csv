@@ -1,8 +1,82 @@
-id,name,kind,status,cost,needs_key,license,url,popularity,source,last_checked,notes
+﻿id,name,kind,status,cost,needs_key,license,url,popularity,source,last_checked,notes
 A01,axe-core,npm,enabled,free,no,MPL-2.0,https://github.com/dequelabs/axe-core,,직접 넣음 2026-12-24,2026-12-24,visual_eval.mjs 가 화면마다 접근성 위반(critical·serious) 수를 셈. 설치만 하면 됨(npm i axe-core)
 A02,lighthouse,npm,candidate,free,no,Apache-2.0,https://github.com/GoogleChrome/lighthouse,,직접 넣음 2026-12-24,2026-12-24,내 컴퓨터·CI에서 무료로 성능·접근성·SEO 점수. 한 쪽에 20~40초라 하루 1번만 권장 · 켜기 전 Claude 검토
-A03,pa11y,npm,candidate,free,no,LGPL-3.0,https://github.com/pa11y/pa11y,,직접 넣음 2026-12-24,2026-12-24,axe-core 와 겹침. 필요하면 켬
+A03,pa11y,npm,candidate,free,no,LGPL-3.0,https://github.com/pa11y/pa11y,295892/주,직접 넣음 2026-12-24,2026-12-25,axe-core 와 겹침. 필요하면 켬
 A04,W3C Nu HTML Checker,web-api,candidate,free,no,MIT,https://validator.w3.org/nu/,,직접 넣음 2026-12-24,2026-12-24,HTML 문법 검사. 외부 서비스라 하루 몇 번만 · 쪽 내용이 W3C로 보내짐(공개 화면만)
 A05,Google PageSpeed Insights API,web-api,needs-approval,free-with-key,yes,—,https://developers.google.com/speed/docs/insights/v5/get-started,,직접 넣음 2026-12-24,2026-12-24,무료지만 API 키 필요 · 대표님 허락 후 비밀값 PSI_API_KEY 로만 읽음 · 지금은 부르지 않음
 A06,Applitools Eyes,service,not-used,paid,yes,—,https://applitools.com/,,직접 넣음 2026-12-24,2026-12-24,유료 시각 비교 서비스 · 가격은 회사 문의(확인 못 함) · 부르지 않음
 A07,Percy (BrowserStack),service,not-used,paid,yes,—,https://percy.io/,,직접 넣음 2026-12-24,2026-12-24,유료 시각 비교 서비스 · 무료 구간 있다고 알려졌으나 확인 못 함 · 부르지 않음
+A08,ember-a11y-testing,npm,candidate,free,no,MIT,git+https://github.com/ember-a11y/ember-a11y-testing.git,22241/주,npm search: keywords:accessibility testing,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A09,jest-axe,npm,candidate,free,no,MIT,git+https://github.com/NickColley/jest-axe.git,3006839/주,npm search: keywords:accessibility testing,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A10,@guidepup/guidepup,npm,candidate,free,no,MIT,git+https://github.com/guidepup/guidepup.git,388325/주,npm search: keywords:accessibility testing,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A11,@guidepup/playwright,npm,candidate,free,no,MIT,git+https://github.com/guidepup/guidepup-playwright.git,379994/주,npm search: keywords:accessibility testing,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A12,accessibility-checker,npm,candidate,free,no,Apache-2.0,git+https://github.com/IBMa/equal-access.git,36932/주,npm search: keywords:accessibility testing,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A13,@sa11y/matcher,npm,candidate,free,no,BSD-3-Clause,git+https://github.com/salesforce/sa11y.git,22522/주,npm search: keywords:accessibility testing,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A14,@axe-core/cli,npm,candidate,free,no,MPL-2.0,git+https://github.com/dequelabs/axe-core-npm.git,85718/주,npm search: keywords:accessibility testing,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A15,@appfire-ux/audit-agent,npm,candidate,free,no,MIT,https://www.npmjs.com/package/@appfire-ux/audit-agent,202/주,npm search: keywords:a11y audit,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A16,@nikodinovicf/a11y-audit,npm,candidate,check,no,BUSL-1.1,git+https://github.com/nikodinovicf/a11y-audit-docs.git,289/주,npm search: keywords:a11y audit,2026-12-25,라이선스 확인 필요
+A17,@rgaa-audit/cli,npm,candidate,free,no,MIT,git+https://github.com/Stan69000/rgaa-audit.git,47/주,npm search: keywords:a11y audit,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A18,@a11y-pulse/text-spacing-audit,npm,candidate,check,no,SEE LICENSE IN LICENSE.md,git+https://github.com/A11y-Pulse/audits.git,258/주,npm search: keywords:a11y audit,2026-12-25,라이선스 확인 필요
+A19,vscode-theme-audit,npm,candidate,free,no,MIT,git+https://github.com/mickaellherminez/vscode-theme-audit.git,77/주,npm search: keywords:a11y audit,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A20,@a11y-pulse/reflow-audit,npm,candidate,check,no,SEE LICENSE IN LICENSE.md,git+https://github.com/A11y-Pulse/audits.git,245/주,npm search: keywords:a11y audit,2026-12-25,라이선스 확인 필요
+A21,@a11y-pulse/resize-text-audit,npm,candidate,check,no,SEE LICENSE IN LICENSE.md,git+https://github.com/A11y-Pulse/audits.git,182/주,npm search: keywords:a11y audit,2026-12-25,라이선스 확인 필요
+A22,@a11y-pulse/focus-appearance-audit,npm,candidate,check,no,SEE LICENSE IN LICENSE.md,git+https://github.com/A11y-Pulse/audits.git,287/주,npm search: keywords:a11y audit,2026-12-25,라이선스 확인 필요
+A23,calibre,npm,candidate,free,no,MIT,git+https://github.com/calibreapp/cli.git,120088/주,npm search: keywords:lighthouse performance,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A24,unlighthouse,npm,candidate,free,no,MIT,git+https://github.com/harlan-zw/unlighthouse.git,42084/주,npm search: keywords:lighthouse performance,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A25,react-native-lighthouse,npm,candidate,free,no,MIT,git+https://github.com/indeedeng/react-native-lighthouse.git,2074/주,npm search: keywords:lighthouse performance,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A26,@hasna/logs,npm,candidate,free,no,Apache-2.0,git+https://github.com/hasna/apps.git,13588/주,npm search: keywords:lighthouse performance,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A27,lighthouse-mcp,npm,candidate,free,no,MIT,git+https://github.com/priyankark/lighthouse-mcp.git,1737/주,npm search: keywords:lighthouse performance,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A28,@browserless/lighthouse,npm,candidate,free,no,MIT,git+https://github.com/microlinkhq/browserless.git#master,9536/주,npm search: keywords:lighthouse performance,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A29,pagespeed-insights-mcp,npm,candidate,free,no,Apache-2.0,git+https://github.com/ruslanlap/pagespeed-insights-mcp.git,914/주,npm search: keywords:lighthouse performance,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A30,@theholocron/lighthouse-config,npm,candidate,free,no,MIT,git+https://github.com/theholocron/holocron.git,741/주,npm search: keywords:lighthouse performance,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A31,ssim.js,npm,candidate,free,no,MIT,git+https://github.com/obartra/ssim.git,1493825/주,npm search: keywords:visual-regression,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A32,@argos-ci/core,npm,candidate,free,no,MIT,git+https://github.com/argos-ci/argos-javascript.git,485054/주,npm search: keywords:visual-regression,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A33,@argos-ci/playwright,npm,candidate,free,no,MIT,git+https://github.com/argos-ci/argos-javascript.git,354875/주,npm search: keywords:visual-regression,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A34,odiff-bin,npm,candidate,free,no,MIT,git+https://github.com/dmtrKovalenko/odiff.git,224923/주,npm search: keywords:visual-regression,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A35,@argos-ci/cli,npm,candidate,free,no,MIT,git+https://github.com/argos-ci/argos-javascript.git,193219/주,npm search: keywords:visual-regression,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A36,@argos-ci/vitest,npm,candidate,free,no,MIT,git+https://github.com/argos-ci/argos-javascript.git,74454/주,npm search: keywords:visual-regression,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A37,@argos-ci/storybook,npm,candidate,free,no,MIT,git+https://github.com/argos-ci/argos-javascript.git,108026/주,npm search: keywords:visual-regression,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A38,@wdio/image-comparison-core,npm,candidate,free,no,MIT,https://github.com/webdriverio/visual-testing.git,59695/주,npm search: keywords:visual-regression,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A39,@opentelemetry/browser-instrumentation,npm,candidate,free,no,Apache-2.0,git+https://github.com/open-telemetry/opentelemetry-browser.git,3882788/주,npm search: keywords:web-vitals,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A40,fontaine,npm,candidate,free,no,MIT,git+https://github.com/made-in-common/fontaine.git,1716412/주,npm search: keywords:web-vitals,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A41,@github-ui/storybook-addon-performance-panel,npm,candidate,free,no,MIT,git+https://github.com/github/storybook-addon-performance-panel.git,172026/주,npm search: keywords:web-vitals,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A42,@logtail/next,npm,candidate,free,no,MIT,git+https://github.com/logtail/logtail-nextjs.git,143319/주,npm search: keywords:web-vitals,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A43,perfume.js,npm,candidate,free,no,MIT,git+https://github.com/Zizzamia/perfume.js.git,65892/주,npm search: keywords:web-vitals,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A44,nuxt-vitalizer,npm,candidate,free,no,MIT,git+https://github.com/johannschopplich/nuxt-vitalizer.git,46987/주,npm search: keywords:web-vitals,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A45,@seomator/seo-audit,npm,candidate,free,no,MIT,git+https://github.com/seo-skills/seo-audit-skill.git,3168/주,npm search: keywords:web-vitals,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A46,html-validator,npm,candidate,free,no,MIT,git+https://github.com/zrrrzzt/html-validator.git,41203/주,npm search: keywords:html-validator,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A47,@nuxtjs/html-validator,npm,candidate,free,no,MIT,git+https://github.com/nuxt-modules/html-validator.git,29801/주,npm search: keywords:html-validator,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A48,mcp-web-validator,npm,candidate,free,no,MIT,git+https://github.com/AKzar1el/mcp-web-validator.git,606/주,npm search: keywords:html-validator,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A49,html-validator-cli,npm,candidate,free,no,MIT,git+https://github.com/zrrrzzt/html-validator-cli.git,520/주,npm search: keywords:html-validator,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A50,@devexteam/dvx-cli,npm,candidate,free,no,MIT,git+https://github.com/devlegacy/dvx-cli.git,131/주,npm search: keywords:html-validator,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A51,html-w3c-validator,npm,candidate,free,no,MIT,git+https://github.com/theoludwig/html-w3c-validator.git,295/주,npm search: keywords:html-validator,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A52,uswds-mcp,npm,candidate,free,no,MIT,git+https://github.com/bibekpdl/uswds-mcp.git,119/주,npm search: keywords:html-validator,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A53,site-validator-cli,npm,candidate,free,no,MIT,git+https://github.com/p1ho/site-validator-cli.git,103/주,npm search: keywords:html-validator,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A54,color-contrast-finder,npm,candidate,free,no,MIT,git+https://github.com/kangqod/color-contrast-finder.git,5550/주,npm search: keywords:color-contrast,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A55,@daformat/contrast-color,npm,candidate,check,no,Zero-Clause BSD,git+https://github.com/daformat/contrast-color.git,3600/주,npm search: keywords:color-contrast,2026-12-25,라이선스 확인 필요
+A56,@test-party/contrast-color-picker,npm,candidate,free,no,MIT,git+https://github.com/test-party/contrast-color-picker.git,5290/주,npm search: keywords:color-contrast,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A57,get-contrast-ratio,npm,candidate,check,no,GPL-3.0,git+https://github.com/misund/get-contrast-ratio.git,1960/주,npm search: keywords:color-contrast,2026-12-25,라이선스 확인 필요
+A58,@enmera/ai-design-check,npm,candidate,free,no,MIT,git+https://github.com/enmerasoftware/ai-design-check.git,1540/주,npm search: keywords:color-contrast,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A59,wcag-contrast-utils,npm,candidate,free,no,MIT,git+https://github.com/pavlogolovatyy/wcag-contrast-utils.git,1781/주,npm search: keywords:color-contrast,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A60,@a11y-oracle/axe-bridge,npm,candidate,free,no,MIT,git+https://github.com/a11y-oracle/a11y-oracle.git,685/주,npm search: keywords:color-contrast,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A61,@a11y-oracle/visual-engine,npm,candidate,free,no,MIT,git+https://github.com/a11y-oracle/a11y-oracle.git,689/주,npm search: keywords:color-contrast,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A62,pierridotite/mobile-agent-testers,github,candidate,free,no,MIT,https://github.com/pierridotite/mobile-agent-testers,★5378,github search: topic:accessibility-testing stars:>300,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A63,pa11y/pa11y,github,candidate,check,no,LGPL-3.0,https://github.com/pa11y/pa11y,★4617,github search: topic:accessibility-testing stars:>300,2026-12-25,라이선스 확인 필요
+A64,cypress-io/cypress-documentation,github,candidate,free,no,MIT,https://github.com/cypress-io/cypress-documentation,★1052,github search: topic:accessibility-testing stars:>300,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A65,IBMa/equal-access,github,candidate,free,no,Apache-2.0,https://github.com/IBMa/equal-access,★790,github search: topic:accessibility-testing stars:>300,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A66,cashapp/AccessibilitySnapshot,github,candidate,free,no,Apache-2.0,https://github.com/cashapp/AccessibilitySnapshot,★748,github search: topic:accessibility-testing stars:>300,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A67,guidepup/guidepup,github,candidate,free,no,MIT,https://github.com/guidepup/guidepup,★615,github search: topic:accessibility-testing stars:>300,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A68,happo/happo,github,candidate,check,no,,https://github.com/happo/happo,★516,github search: topic:accessibility-testing stars:>300,2026-12-25,라이선스 확인 필요
+A69,ryersondmp/sa11y,github,candidate,check,no,NOASSERTION,https://github.com/ryersondmp/sa11y,★336,github search: topic:accessibility-testing stars:>300,2026-12-25,라이선스 확인 필요
+A70,lost-pixel/lost-pixel,github,candidate,free,no,MIT,https://github.com/lost-pixel/lost-pixel,★1681,github search: topic:visual-regression-testing stars:>300,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A71,argos-ci/argos,github,candidate,free,no,MIT,https://github.com/argos-ci/argos,★684,github search: topic:visual-regression-testing stars:>300,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A72,reg-viz/reg-cli,github,candidate,free,no,MIT,https://github.com/reg-viz/reg-cli,★441,github search: topic:visual-regression-testing stars:>300,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A73,percy/percy-cypress,github,candidate,free,no,MIT,https://github.com/percy/percy-cypress,★352,github search: topic:visual-regression-testing stars:>300,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A74,angular/angular,github,candidate,free,no,MIT,https://github.com/angular/angular,★101577,github search: topic:web-performance stars:>1000,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A75,webpack/webpack,github,candidate,free,no,MIT,https://github.com/webpack/webpack,★66023,github search: topic:web-performance stars:>1000,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A76,apache/skywalking,github,candidate,free,no,Apache-2.0,https://github.com/apache/skywalking,★25050,github search: topic:web-performance stars:>1000,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A77,web-infra-dev/rspack,github,candidate,free,no,MIT,https://github.com/web-infra-dev/rspack,★13033,github search: topic:web-performance stars:>1000,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A78,GoogleChromeLabs/quicklink,github,candidate,free,no,Apache-2.0,https://github.com/GoogleChromeLabs/quicklink,★11314,github search: topic:web-performance stars:>1000,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A79,guess-js/guess,github,candidate,free,no,MIT,https://github.com/guess-js/guess,★7117,github search: topic:web-performance stars:>1000,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A80,addyosmani/web-quality-skills,github,candidate,free,no,MIT,https://github.com/addyosmani/web-quality-skills,★3365,github search: topic:web-performance stars:>1000,2026-12-25,무료 라이선스 · Claude 검토 전에는 켜지 않음
+A81,webpack/webpack.js.org,github,candidate,check,no,CC-BY-4.0,https://github.com/webpack/webpack.js.org,★2271,github search: topic:web-performance stars:>1000,2026-12-25,라이선스 확인 필요
