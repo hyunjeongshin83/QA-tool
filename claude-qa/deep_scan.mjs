@@ -135,8 +135,10 @@ async function scan(t) {
   // ── 데이터 저장소 15점
   const found = [];
   // 진짜 키는 대문자·소문자·숫자가 섞여 있다. 소문자-하이픈 이름(css 클래스·주소 조각)은 빼고 센다
+  // 대·소문자·숫자 섞임 검사는 sk- 로 시작하는 키에만 쓴다(AWS 키는 대문자, Slack 토큰은 소문자일 수 있음)
+  const MIXED_CASE = new Set(['Anthropic 키', 'OpenAI 키']);
   const keyLike = v => /[A-Z]/.test(v) && /[a-z]/.test(v) && /\d/.test(v);
-  for (const [name, re] of SECRET) { const n = (allText.match(re) || []).filter(v => name === '개인 키' || keyLike(v)).length; if (n) found.push(`${name} ${n}개`); }
+  for (const [name, re] of SECRET) { const n = (allText.match(re) || []).filter(v => !MIXED_CASE.has(name) || keyLike(v)).length; if (n) found.push(`${name} ${n}개`); }
   const roles = jwtRoles(allText);
   if (roles.includes('service_role')) found.push('Supabase 관리자 키(service_role) 1개 이상');
   if (found.length) lose('storage', 15, `브라우저로 나가면 안 되는 비밀값 후보: ${found.join(' · ')} — 글자는 보고서에 옮기지 않음, 바로 키를 바꾸고 서버로 옮길 것`);
