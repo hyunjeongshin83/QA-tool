@@ -52,10 +52,16 @@ export function headerScore(h) {
   const get = k => (h[k] || '').toLowerCase();
   const lost = [];
   if (get('x-content-type-options') !== 'nosniff') lost.push({ area: 'security', p: 2, msg: 'X-Content-Type-Options: nosniff 헤더 없음' });
-  const fa = /frame-ancestors/.test(get('content-security-policy')); const xfo = /^(deny|sameorigin)$/.test(get('x-frame-options').trim());
+  // 값까지 본다: frame-ancestors * 나 COOP unsafe-none 처럼 막지 않는 값은 점수를 주지 않는다
+  const faVal = (get('content-security-policy').split(';').map(x => x.trim()).find(x => x.startsWith('frame-ancestors')) || '').replace(/^frame-ancestors\s*/, '');
+  const fa = faVal !== '' && !/(^|\s)\*(\s|$)|(^|\s)(https?:|https?:\/\/\*)(\s|$)/.test(faVal);
+  const xfo = /^(deny|sameorigin)$/.test(get('x-frame-options').trim());
   if (!fa && !xfo) lost.push({ area: 'security', p: 2, msg: '다른 사이트 틀에 넣기 막기(frame-ancestors 또는 X-Frame-Options) 헤더 없음' });
-  if (!get('permissions-policy')) lost.push({ area: 'security', p: 1, msg: 'Permissions-Policy 헤더 없음' });
-  if (!get('cross-origin-opener-policy')) lost.push({ area: 'security', p: 1, msg: 'Cross-Origin-Opener-Policy 헤더 없음' });
+  const pp = get('permissions-policy');
+  const ppOk = /=\s*\(\s*(self)?\s*\)/.test(pp); // 적어도 한 기능을 () 또는 (self) 로 막아야 함
+  if (!ppOk) lost.push({ area: 'security', p: 1, msg: pp ? 'Permissions-Policy 가 아무 기능도 막지 않아요' : 'Permissions-Policy 헤더 없음' });
+  const coop = get('cross-origin-opener-policy').split(';')[0].trim();
+  if (!/^same-origin(-allow-popups)?$/.test(coop)) lost.push({ area: 'security', p: 1, msg: coop ? `Cross-Origin-Opener-Policy 값이 막지 않아요(${coop})` : 'Cross-Origin-Opener-Policy 헤더 없음' });
   return { score: 6 - lost.reduce((s, x) => s + x.p, 0), lost };
 }
 

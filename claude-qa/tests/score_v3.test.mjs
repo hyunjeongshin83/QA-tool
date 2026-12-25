@@ -33,3 +33,10 @@ test('접근성은 규칙 하나당 한 번만, 무게대로', () => {
 test('접근성 검사를 못 돌리면 접근성 0점', () => {
   assert.equal(combine({ uxScore: 100, axeRules: null, vitals: goodVitals, headers: goodHeaders, deep: fullDeep }).parts.a11y, 0);
 });
+
+test('막지 않는 헤더 값은 점수를 주지 않음(frame-ancestors *, COOP unsafe-none, 빈 Permissions-Policy)', () => {
+  const r = headerScore({ 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'self'; frame-ancestors *", 'cross-origin-opener-policy': 'unsafe-none', 'permissions-policy': 'camera=*' });
+  assert.equal(r.score, 2);
+  assert.equal(r.lost.length, 3);
+  assert.equal(headerScore({ ...goodHeaders, 'x-frame-options': '', 'content-security-policy': "frame-ancestors 'self' https://example.org" }).score, 6);
+});
