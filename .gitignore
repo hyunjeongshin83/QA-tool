@@ -1,5 +1,5 @@
 *.pyc
 __pycache__/
-node_modules/
+node_modules
 claude-qa/reports/*.png
 claude-qa/reports/*.json
