@@ -95,3 +95,16 @@ test('DB csv: 모든 줄의 칸 수가 머리말과 같다', () => {
     for (const [i, r] of body.entries()) assert.equal(r.length, body[0].length, `${f} ${i + 1}번째 줄 칸 수`);
   }
 });
+
+test('code_scan: 주석·스크립트 안의 <html>·<h4>·JS 로 채우는 단추는 지적하지 않고, --apply 도 문서 태그만 고친다', () => {
+  const doc = `<!DOCTYPE html>\n<html lang="ko"><head></head><body>\n<h2>가</h2>\n<button id="go" type="button"></button>\n<script>\n// 지금 <html data-x> 에 둡니다\nvar s='<h4>시트</h4>'; document.getElementById("go").textContent="확인";\n</script></body></html>`;
+  const rules = scanText('d.html', doc).map(f => f.rule);
+  assert.ok(!rules.includes('html_no_lang'), rules.join());
+  assert.ok(!rules.includes('heading_skip'), rules.join());
+  assert.ok(!rules.includes('unnamed'), rules.join());
+  const nolang = doc.replace('<html lang="ko">', '<html>');
+  const [out, n] = applyFixes(nolang, ['html_no_lang']);
+  assert.equal(n, 1);
+  assert.ok(out.includes('<html data-x>'), '스크립트 안의 문장은 그대로여야 함');
+  assert.ok(/^<!DOCTYPE html>\n<html lang="ko">/.test(out));
+});
