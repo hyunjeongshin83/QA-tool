@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites } from '../lib/deep_rules.mjs';
+import { metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites } from '../lib/deep_rules.mjs';
 
 test('리퍼러: 값 읽기와 판정', () => {
   assert.equal(metaContent('<head><meta name="referrer" content="unsafe-url"></head>', 'referrer'), 'unsafe-url');
@@ -50,4 +50,22 @@ test('쿠키 규칙', () => {
 
 test('http-equiv 값 읽기', () => {
   assert.equal(httpEquivContent(`<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; upgrade-insecure-requests"></head>`, 'content-security-policy'), "default-src 'self'; upgrade-insecure-requests");
+});
+
+test('리퍼러 meta 여러 개: 알아듣는 마지막 값', () => {
+  const a = '<head><meta name="referrer" content="strict-origin"><meta name="referrer" content="unsafe-url"></head>';
+  const b = '<head><meta name="referrer" content="unsafe-url"><meta name="referrer" content="strict-origin"></head>';
+  assert.equal(metaContents(a, 'referrer').length, 2);
+  assert.equal(referrerVerdict(referrerMetaValue(a)).lose, 3);
+  assert.equal(referrerVerdict(referrerMetaValue(b)).lose, 0);
+  assert.equal(referrerVerdict(referrerMetaValue('<head><meta name="referrer" content="unsafe-url"><meta name="referrer" content="zzz"></head>')).lose, 3, '모르는 값은 무시');
+  assert.equal(referrerMetaValue('<head></head>'), null);
+});
+
+test('혼합 콘텐츠: 스크립트·스타일 파일 속', () => {
+  const js = mixedFindings('fetch("http://api.x/q"); const t = \'<script src="http://x/a.js">\';', 'https://a.example/app.js', '', 'js');
+  assert.deepEqual(js.block, ['fetch'], 'JS 파일에서는 fetch 류만, 문자열 속 태그는 세지 않음');
+  const css = mixedFindings('@font-face{src:url(http://f.x/a.woff2)} .h{background:url("http://p.x/b.png")} .o{background:url(/ok.png)}', 'https://a.example/s.css', '', 'css');
+  assert.deepEqual(css.block, ['font']);
+  assert.deepEqual(css.up, ['css-image']);
 });

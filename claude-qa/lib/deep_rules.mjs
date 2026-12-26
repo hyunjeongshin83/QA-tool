@@ -6,13 +6,15 @@ const attr = (tag, name) => {
   const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
   return m ? (m[1] ?? m[2] ?? m[3] ?? '').trim() : null;
 };
-// <head> 안 <meta name=…> 의 content 값(없으면 null)
-export function metaContent(html, name) {
-  for (const m of headPart(html).matchAll(/<meta\b[^>]*>/gi)) {
-    if ((attr(m[0], 'name') || '').toLowerCase() === name.toLowerCase()) return attr(m[0], 'content') ?? '';
-  }
-  return null;
+// <head> 안 <meta name=…> 의 content 값을 문서 순서대로 모두(없으면 [])
+export function metaContents(html, name) {
+  return [...headPart(html).matchAll(/<meta\b[^>]*>/gi)].filter(m => (attr(m[0], 'name') || '').toLowerCase() === name.toLowerCase()).map(m => attr(m[0], 'content') ?? '');
 }
+// 하나만 필요할 때: 마지막 것(없으면 null)
+export function metaContent(html, name) { const a = metaContents(html, name); return a.length ? a[a.length - 1] : null; }
+// 리퍼러 <meta> 가 여러 개면 브라우저는 태그가 들어올 때마다 정책을 바꾼다 → 알아듣는 마지막 값을 쓰도록 순서대로 이어 붙인다
+// (HTML 표준 meta referrer 처리, referrerVerdict 가 알아듣는 마지막 값을 고름)
+export function referrerMetaValue(html) { const a = metaContents(html, 'referrer'); return a.length ? a.join(',') : null; }
 export function httpEquivContent(html, name) {
   for (const m of headPart(html).matchAll(/<meta\b[^>]*>/gi)) {
     if ((attr(m[0], 'http-equiv') || '').toLowerCase() === name.toLowerCase()) return attr(m[0], 'content') ?? '';
@@ -48,22 +50,25 @@ export function hstsVerdict(value) {
 
 // https 쪽에서 http 로 부르는 것. 브라우저가 막는 것(blockable)과 https 로 바꿔 주는 것(upgradable)을 나눈다.
 // CSP 에 upgrade-insecure-requests 가 있으면 둘 다 https 로 바뀌므로 감점하지 않는다.
-export function mixedFindings(html, base, csp = '') {
+// kind: 'html'(쪽), 'js'(같은 사이트 스크립트 파일: fetch 류만), 'css'(스타일 파일: url()·글꼴만). base 는 그 파일 주소.
+export function mixedFindings(html, base, csp = '', kind = 'html') {
   const isHttp = u => { try { return new URL(u, base).protocol === 'http:'; } catch { return false; } };
   const block = [], up = [], forms = [];
-  for (const m of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)) if (isHttp(m[1])) block.push('script');
-  for (const m of html.matchAll(/<link\b([^>]*)>/gi)) { const h = /\bhref=["']([^"']+)["']/i.exec(m[1]); if (h && /rel=["'][^"']*(stylesheet|preload|modulepreload|icon|manifest)/i.test(m[1]) && isHttp(h[1])) block.push('link'); }
-  for (const m of html.matchAll(/<(iframe|object|embed)\b[^>]*\b(?:src|data)=["']([^"']+)["']/gi)) if (isHttp(m[2])) block.push(m[1].toLowerCase());
-  for (const m of html.matchAll(/\bsrcset=["']([^"']+)["']/gi)) if (m[1].split(',').some(p => isHttp(p.trim().split(/\s+/)[0]))) block.push('srcset');
-  for (const m of html.matchAll(/@font-face[^}]*url\(\s*["']?(http:[^"')]+)/gi)) block.push('font');
-  for (const m of html.matchAll(/\b(?:fetch|EventSource|WebSocket)\(\s*["'`](http:\/\/[^"'`]+)/g)) if (!/^http:\/\/(localhost|127\.0\.0\.1)/.test(m[1])) block.push('fetch');
-  for (const m of html.matchAll(/<(img|audio|video|source)\b[^>]*\bsrc=["']([^"']+)["']/gi)) if (isHttp(m[2])) {
+  const H = kind === 'html', J = kind === 'html' || kind === 'js', C = kind === 'html' || kind === 'css';
+  if (!H) html = String(html || '');
+  if (H) for (const m of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)) if (isHttp(m[1])) block.push('script');
+  if (H) for (const m of html.matchAll(/<link\b([^>]*)>/gi)) { const h = /\bhref=["']([^"']+)["']/i.exec(m[1]); if (h && /rel=["'][^"']*(stylesheet|preload|modulepreload|icon|manifest)/i.test(m[1]) && isHttp(h[1])) block.push('link'); }
+  if (H) for (const m of html.matchAll(/<(iframe|object|embed)\b[^>]*\b(?:src|data)=["']([^"']+)["']/gi)) if (isHttp(m[2])) block.push(m[1].toLowerCase());
+  if (H) for (const m of html.matchAll(/\bsrcset=["']([^"']+)["']/gi)) if (m[1].split(',').some(p => isHttp(p.trim().split(/\s+/)[0]))) block.push('srcset');
+  if (C) for (const m of html.matchAll(/@font-face[^}]*url\(\s*["']?(http:[^"')]+)/gi)) block.push('font');
+  if (J) for (const m of html.matchAll(/\b(?:fetch|EventSource|WebSocket)\(\s*["'`](http:\/\/[^"'`]+)/g)) if (!/^http:\/\/(localhost|127\.0\.0\.1)/.test(m[1])) block.push('fetch');
+  if (H) for (const m of html.matchAll(/<(img|audio|video|source)\b[^>]*\bsrc=["']([^"']+)["']/gi)) if (isHttp(m[2])) {
     // 숫자 IP 주소는 바꿔 주지 않고 막는다
     try { if (/^\d+\.\d+\.\d+\.\d+$/.test(new URL(m[2], base).hostname)) { block.push(m[1].toLowerCase()); continue; } } catch {}
     up.push(m[1].toLowerCase());
   }
-  for (const m of html.matchAll(/url\(\s*["']?(http:[^"')]+)/gi)) if (!/@font-face[^}]*$/i.test(html.slice(Math.max(0, m.index - 200), m.index))) up.push('css-image');
-  for (const m of html.matchAll(/<form\b[^>]*\baction=["']([^"']+)["']/gi)) if (isHttp(m[1])) forms.push('form');
+  if (C) for (const m of html.matchAll(/url\(\s*["']?(http:[^"')]+)/gi)) if (!/@font-face[^}]*$/i.test(html.slice(Math.max(0, m.index - 200), m.index))) up.push('css-image');
+  if (H) for (const m of html.matchAll(/<form\b[^>]*\baction=["']([^"']+)["']/gi)) if (isHttp(m[1])) forms.push('form');
   const upgrade = /upgrade-insecure-requests/i.test(csp || '');
   return { block, up, forms, upgrade };
 }
