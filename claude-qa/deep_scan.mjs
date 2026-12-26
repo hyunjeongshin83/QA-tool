@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasHttpEquiv, hasMetaName } from './lib/html_head.mjs';
-import { referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites } from './lib/deep_rules.mjs';
+import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites } from './lib/deep_rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -83,12 +83,6 @@ function listAssets(html, base) {
   return out;
 }
 
-function pinned(u) {
-  // CDN 주소에 판(버전)이 박혀 있는지. @latest 나 판 없는 주소는 업데이트가 몰래 들어온다.
-  if (/@latest\b|\/latest\//i.test(u)) return false;
-  if (/(cdn\.jsdelivr\.net|unpkg\.com|esm\.sh|cdnjs\.cloudflare\.com)/i.test(u)) return /@\d|\/\d+\.\d+/.test(u);
-  return true;
-}
 
 async function scan(t) {
   const notes = []; const pen = { security: 0, network: 0, storage: 0, maintenance: 0 };
