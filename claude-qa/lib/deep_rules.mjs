@@ -93,3 +93,12 @@ export function cookieFindings(list) {
 export function scriptCookieWrites(text) {
   return [...String(text).matchAll(/document\.cookie\s*=\s*([^\n]{0,200})/g)].filter(m => !/samesite/i.test(m[1]) || !/secure/i.test(m[1])).length;
 }
+
+// CDN 주소에 판(버전)이 박혀 있는지. @latest 나 판 없는 주소는 업데이트가 몰래 들어온다.
+export function pinned(u) {
+  // CDN 주소에 판(버전)이 박혀 있는지. @latest 나 판 없는 주소는 업데이트가 몰래 들어온다.
+  if (/@latest\b|\/latest\//i.test(u)) return false;
+  // @1.2.3 · @v1.3.9(GitHub 태그) · /1.2.3/ 모두 판이 박힌 것
+  if (/(cdn\.jsdelivr\.net|unpkg\.com|esm\.sh|cdnjs\.cloudflare\.com)/i.test(u)) return /@v?\d|\/v?\d+\.\d+/.test(u);
+  return true;
+}

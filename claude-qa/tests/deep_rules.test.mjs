@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites } from '../lib/deep_rules.mjs';
+import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites } from '../lib/deep_rules.mjs';
 
 test('리퍼러: 값 읽기와 판정', () => {
   assert.equal(metaContent('<head><meta name="referrer" content="unsafe-url"></head>', 'referrer'), 'unsafe-url');
@@ -68,4 +68,13 @@ test('혼합 콘텐츠: 스크립트·스타일 파일 속', () => {
   const css = mixedFindings('@font-face{src:url(http://f.x/a.woff2)} .h{background:url("http://p.x/b.png")} .o{background:url(/ok.png)}', 'https://a.example/s.css', '', 'css');
   assert.deepEqual(css.block, ['font']);
   assert.deepEqual(css.up, ['css-image']);
+});
+
+test('밖 파일 판 고정', () => {
+  assert.equal(pinned('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css'), true, 'GitHub 태그 @v1.3.9');
+  assert.equal(pinned('https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js'), true);
+  assert.equal(pinned('https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js'), true);
+  assert.equal(pinned('https://cdn.jsdelivr.net/npm/react@latest/umd/react.js'), false);
+  assert.equal(pinned('https://unpkg.com/react/umd/react.production.min.js'), false);
+  assert.equal(pinned('https://cdn.jsdelivr.net/gh/user/repo/dist/a.js'), false);
 });
