@@ -13,15 +13,32 @@ on:
       research: { description: '디자인 리서치도 돌리기', type: boolean, default: false }
       crawl: { description: '페이지 트리 수집도 돌리기', type: boolean, default: false }
       sites: { description: '수집할 사이트만 (예: S01,S05)', required: false, default: '' }
+      diagnose: { description: '점수 대신 감점 원인만 찾기 (only 에 화면 하나, 예: T12)', type: boolean, default: false }
+      pages: { description: '원인 찾기에서 함께 읽을 쪽 (예: checkout.html,join.html)', required: false, default: '' }
 permissions:
   contents: write
   issues: write
   pull-requests: write
   id-token: write   # claude-code-action 이 GitHub 인증에 씀
-concurrency: { group: claude-ux-qa, cancel-in-progress: false }
+concurrency: { group: "${{ inputs.diagnose && 'claude-ux-qa-diagnose' || 'claude-ux-qa' }}", cancel-in-progress: false }
 jobs:
+  diagnose:
+    if: inputs.diagnose
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm i --no-save --no-audit --no-fund puppeteer@24 axe-core@4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - name: 감점 원인 찾기 (읽기만 · 저장소에 쓰지 않음)
+        env: { ONLY: '${{ inputs.only }}', PAGES: '${{ inputs.pages }}' }
+        run: node claude-qa/diagnose.mjs --only "$ONLY" --pages "$PAGES"
+
   qa:
-    if: github.event.schedule != '0 2 * * 1,4'
+    if: github.event.schedule != '0 2 * * 1,4' && !inputs.diagnose
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
