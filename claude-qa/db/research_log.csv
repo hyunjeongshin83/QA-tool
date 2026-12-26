@@ -15,3 +15,5 @@ date,app,source_url,finding,applies_to,proposal,status
 2026-12-26,공통,https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security,"R14 HSTS 1년 이상, preload 는 includeSubDomains·preload 도 필요",모든 사이트,C29 기간 판정,반영
 2026-12-26,공통,https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content,"R15 혼합 콘텐츠: 막히는 것(script·link·iframe·srcset·fetch·글꼴)과 https 로 바뀌는 것(img·audio·video) 구분, upgrade-insecure-requests",모든 사이트,C29 감점 나눔 · http 양식,반영
 2026-12-26,공통,https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie,"R16 쿠키: SameSite=None 은 Secure 필요, 로그인 쿠키 HttpOnly, __Host-·__Secure- 이름 규칙",모든 사이트,C31 쿠키 규칙,반영
+2026-12-26,공통,https://web.dev/articles/inp,"R17 INP: 클릭·탭·키 입력부터 다음 그리기까지, 좋음 200ms·개선 필요 500ms, 50번마다 가장 큰 것 하나 뺌, 실험실은 누른 것에 따라 달라짐, Event Timing durationThreshold 16",모든 사이트,통합 v3.2 성능에 INP 3점(단추를 실제로 눌러 잼),반영
+2026-12-26,공통,https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html,"R18 WCAG 2.2 2.4.11: 초점 간 것이 작성자가 만든 것에 모두 가리면 실패(AA), scroll-padding 으로 고침",모든 사이트,통합 v3.2 접근성에 Tab 초점 가림·보임 검사,반영

@@ -16,9 +16,9 @@
 
 | 영역 | 점수 | 어떻게 재나 |
 |---|---|---|
-| 접근성 | 25 | axe-core 로 WCAG 2.0·2.1·2.2 A·AA 규칙(`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`)을 휴대폰·PC 폭에서 돌려요. 어긴 규칙 하나마다 한 번: 치명 5, 심각 3, 보통 2, 가벼움 1 |
+| 접근성 | 25 | axe-core 로 WCAG 2.0·2.1·2.2 A·AA 규칙(`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`)을 휴대폰·PC 폭에서 돌려요. 어긴 규칙 하나마다 한 번: 치명 5, 심각 3, 보통 2, 가벼움 1. v3.2 부터 PC 폭에서 Tab 을 최대 40번 눌러 **초점이 모두 가려지는 곳**(WCAG 2.2 2.4.11, `focus-not-obscured`)과 **초점이 와도 모양이 그대로인 곳**(2.4.7, `focus-visible`)도 봐요. 각각 심각 3 |
 | 화면 쓰임새 | 15 | 화면 점검 점수(가장 낮은 폭) × 0.15 |
-| 성능 | 20 | 휴대폰 폭·CPU 4배 느리게·느린 4G(왕복 150ms, 1.6Mbps) 가정. LCP 8 · CLS 6 · TBT 6. 좋음 기준 안이면 만점, 1.6배 안이면 절반, 넘으면 0. 못 재면 0 |
+| 성능 | 20 | 휴대폰 폭·CPU 4배 느리게·느린 4G(왕복 150ms, 1.6Mbps) 가정. LCP 8 · CLS 6 · TBT 6. 좋음 기준 안이면 만점, 1.6배 안이면 절반, 넘으면 0. 못 재면 0. v3.2 부터 위험하지 않은 단추를 최대 5개 실제로 눌러 **INP** 를 재요(Event Timing). 재면 TBT 3 · INP 3(200ms 이하 3, 500ms 이하 1, 넘으면 0), 누를 단추가 없으면 TBT 6 |
 | 보안 | 20 | 심화 점검 보안 40점 × 0.35(14점) + 권장 응답 헤더 6점(nosniff 2 · 틀 넣기 막기 2 · Permissions-Policy 1 · COOP 1) |
 | 네트워크 | 10 | 심화 점검 네트워크 30점 × 1/3 |
 | 저장소 | 5 | 심화 점검 저장소 15점 × 1/3 (비밀값 후보가 나오면 0) |
@@ -30,6 +30,17 @@
 - W3C, WCAG 2.2 — 2.5.8 눌림 영역(최소) AA 24×24 CSS 픽셀, 2.4.11 초점 가려지지 않음(최소) AA, 3.3.8 접근 가능한 인증(최소) AA: https://www.w3.org/TR/WCAG22/
 - OWASP Secure Headers Project, 권장 값 — `X-Content-Type-Options: nosniff`, `X-Frame-Options: deny`, CSP `frame-ancestors 'none'`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`: https://secure-headers-project.owasp.org/best-practices/
 
+- web.dev, Interaction to Next Paint — 클릭·탭·키 입력부터 다음 화면이 그려질 때까지. 좋음 200ms 이하, 개선 필요 500ms 이하. 상호작용 50번마다 가장 큰 것 하나는 뺌. 실험실에서도 잴 수 있지만 「무엇을 눌렀는지」에 따라 값이 달라짐. Event Timing 은 기본 104ms 미만을 안 알려 줘서 `durationThreshold: 16` 으로 낮춤: https://web.dev/articles/inp
+- W3C, Understanding 2.4.11 Focus Not Obscured (Minimum) — 초점이 간 것이 작성자가 만든 것(고정 머리말·쿠키 띠 등)에 **모두** 가리면 실패, 일부만 가리면 통과(모두 안 가리는 것은 AAA 2.4.12). 고치는 법: `scroll-padding`(C43): https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html
+
+## v3.1 → v3.2 (12/26)
+
+단추를 실제로 눌러 INP 를 재고, Tab 으로 초점 가림·보임을 봐요. **v3.1 보다 엄격해서 점수가 같거나 내려가요.** 같은 판끼리만 견줘 주세요.
+- 누르는 단추: `button`·`role=button`·`summary`·`aria-expanded` 중 보이고 꺼져 있지 않은 것. 양식 제출 단추와 보내기·결제·삭제·로그인·저장·질문하기·만들기 같은 이름은 누르지 않아요(`lib/interact.mjs` 의 `RISKY`). 누르는 동안 GET 이 아닌 요청과 다른 사이트로 가는 요청(그림·글꼴·스타일 빼고)은 막아서 아무것도 보내지 않아요. 쪽이 넘어가면 거기서 멈춰요.
+- 초점 가림: 초점 간 것의 가운데와 네 귀퉁이를 `elementFromPoint` 로 찍어, 모두 다른 것에 덮였거나 화면 밖이면 가림으로 봐요. 재는 동안만 `scroll-behavior: smooth` 를 꺼요(화면이 늦게 따라와 화면 밖으로 잘못 세는 것을 막음).
+- 초점 보임: 초점이 있을 때와 뗐을 때 테두리(outline)·그림자·배경·테두리 색·글자 색·밑줄이 하나도 안 바뀌면 안 보임으로 봐요.
+- 결과는 `db/interact_runs.csv`(INP·누른 단추 수·Tab 으로 닿은 곳·가림·안 보임)에도 쌓아요.
+
 ## 측정 조건이 바뀐 이유(v3 → v3.1)
 
 GitHub Actions 점검 컴퓨터에는 한글 기본 글꼴이 없어서, 쪽이 뜬 뒤 웹 글꼴이 늦게 들어오면 글자 폭이 바뀌며 화면이 밀렸어요(CLS). 실제 휴대폰에는 한글 기본 글꼴이 있어 이 밀림이 덜해요.
@@ -39,7 +50,7 @@ v3.1 은 한글 글꼴을 깔고 재요. 점수를 올리려는 것이 아니라
 
 ## 우리가 정한 것(근거 쪽에 없는 값)
 
-- 성능 절반 구간(좋음 기준의 1.6배), TBT 기준 200ms(INP 좋음 값을 그대로 씀), 느린 4G·CPU 4배 값.
+- 성능 절반 구간(좋음 기준의 1.6배), TBT 기준 200ms(INP 좋음 값을 그대로 씀), 느린 4G·CPU 4배 값. INP 를 잴 때 누르는 단추 수(5개)와 Tab 횟수(40번), 초점 검사의 다섯 점.
 - 실험실 값은 세 번 잰 가운데 값이에요. 실제 사용자 값(75번째 백분위)은 아니에요.
 - 영역 안 비율(보안 14 + 헤더 6 등).
 

@@ -8,8 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { RISKY, inpFromEntries, pageCollectTargets, pageFocusCheck, focusRules } from './lib/interact.mjs';
 
-export const RUBRIC = 'v3.1'; // v3.1: 한글 글꼴(Noto CJK)을 깐 점검 컴퓨터에서, 성능은 세 번 재서 가운데 값
+export const RUBRIC = 'v3.2'; // v3.1: 한글 글꼴(Noto CJK)·성능 세 번 잰 가운데 값. v3.2: 단추를 눌러 INP 재기 + Tab 초점 가림·보임(WCAG 2.2)
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -26,14 +27,15 @@ export const AREA_KO = { a11y: '접근성', ux: '화면 쓰임새', perf: '성�
 export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 export const IMPACT = { critical: 5, serious: 3, moderate: 2, minor: 1 };
 export function a11yScore(rules) {
-  const lost = rules.map(r => ({ area: 'a11y', p: IMPACT[r.impact] || 1, msg: `${r.id}(${r.impact || '?'}) ${r.nodes}곳` }));
+  const lost = rules.map(r => ({ area: 'a11y', p: IMPACT[r.impact] || 1, msg: `${r.id}(${r.impact || '?'}) ${r.nodes}곳${r.names && r.names.length ? ': ' + r.names.join(' · ') : ''}` }));
   return { score: Math.max(0, CAP.a11y - lost.reduce((s, x) => s + x.p, 0)), lost };
 }
 
 // 성능: Core Web Vitals 의 '좋음' 기준(web.dev) — LCP ≤2.5초, CLS ≤0.1, INP ≤200ms.
-// INP 는 실험실에서 못 재니 web.dev 가 말한 대리 지표 TBT 를 쓰고, 같은 200ms 를 기준으로 쓴다(우리 선택).
-// 기준의 1.6배 안이면 절반(우리 선택). 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 잰다.
-export function perfScore({ lcp, cls, tbt }) {
+// v3.2: 위험하지 않은 단추를 실제로 눌러 INP 를 잰다(Event Timing). 잰 값이 있으면 TBT 3 + INP 3(500ms 이하는 web.dev 의 '개선 필요'라 절반).
+// 누를 단추가 없어 INP 를 못 재면 예전처럼 대리 지표 TBT 에 6점.
+// LCP·CLS·TBT 는 기준의 1.6배 안이면 절반(우리 선택). 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 잰다.
+export function perfScore({ lcp, cls, tbt, inp }) {
   const lost = [];
   const part = (name, v, good, max, unit) => {
     if (v == null || Number.isNaN(v)) { lost.push({ area: 'perf', p: max, msg: `${name}을 못 잼` }); return 0; }
@@ -42,7 +44,14 @@ export function perfScore({ lcp, cls, tbt }) {
     lost.push({ area: 'perf', p: max - got, msg: `${name} ${unit(v)} (좋음 ${unit(good)} 이하)` });
     return got;
   };
-  const s = part('LCP', lcp, 2500, 8, v => (v / 1000).toFixed(1) + '초') + part('CLS', cls, 0.1, 6, v => v.toFixed(2)) + part('TBT', tbt, 200, 6, v => Math.round(v) + 'ms');
+  const ms = v => Math.round(v) + 'ms';
+  let s = part('LCP', lcp, 2500, 8, v => (v / 1000).toFixed(1) + '초') + part('CLS', cls, 0.1, 6, v => v.toFixed(2));
+  if (inp == null || Number.isNaN(inp)) s += part('TBT', tbt, 200, 6, ms);
+  else {
+    s += part('TBT', tbt, 200, 3, ms);
+    if (inp <= 200) s += 3;
+    else { const got = inp <= 500 ? 1 : 0; s += got; lost.push({ area: 'perf', p: 3 - got, msg: `INP(눌러서 반응까지) ${ms(inp)} (좋음 200ms 이하)` }); }
+  }
   return { score: s, lost };
 }
 
@@ -67,7 +76,7 @@ export function headerScore(h) {
 
 export const PERF_RUNS = 3;
 export const median = xs => { const a = xs.filter(x => x != null && !Number.isNaN(x)).sort((p, q) => p - q); return a.length ? a[Math.floor((a.length - 1) / 2)] : null; };
-export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: median(vs.map(v => v && v.cls)), tbt: median(vs.map(v => v && v.tbt)) });
+export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: median(vs.map(v => v && v.cls)), tbt: median(vs.map(v => v && v.tbt)), inp: median(vs.map(v => v && v.inp)), pressed: (vs.find(v => v && v.pressed) || {}).pressed || [] });
 
 const scale = (v, from, to) => Math.round((v / from) * to * 10) / 10;
 
@@ -124,6 +133,9 @@ async function measurePage(browser, url) {
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__v.cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch {}
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') window.__v.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch {}
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (window.__v.fcp != null && e.startTime >= window.__v.fcp) window.__v.tbt += Math.max(0, e.duration - 50); }).observe({ type: 'longtask', buffered: true }); } catch {}
+    window.__ev = [];
+    try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__ev.push({ interactionId: e.interactionId, duration: e.duration, name: e.name }); }).observe({ type: 'event', durationThreshold: 16, buffered: true }); } catch {}
+    try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__ev.push({ interactionId: e.interactionId || 1, duration: e.duration, name: e.name }); }).observe({ type: 'first-input', buffered: true }); } catch {}
   });
   let headers = {}; let vitals = {}; let err = '';
   try {
@@ -131,6 +143,26 @@ async function measurePage(browser, url) {
     headers = resp ? resp.headers() : {};
     await new Promise(r => setTimeout(r, 5000));
     vitals = await page.evaluate(() => window.__v);
+    // INP: 위험하지 않은 단추를 눌러 본다. 그동안 GET 이 아닌 요청과 다른 사이트로 가는 요청은 막는다(아무것도 보내지 않음).
+    try {
+      const origin = new URL(page.url()).origin;
+      await page.setRequestInterception(true);
+      page.on('request', rq => { try { if (rq.method() !== 'GET' || (new URL(rq.url()).origin !== origin && rq.resourceType() !== 'image' && rq.resourceType() !== 'font' && rq.resourceType() !== 'stylesheet')) rq.abort(); else rq.continue(); } catch { try { rq.continue(); } catch {} } });
+      const labels = await page.evaluate(pageCollectTargets, RISKY.source, 5);
+      const start = page.url(); const pressed = []; const ev = [];
+      for (let k = 0; k < labels.length; k++) {
+        const h = await page.$(`[data-qa-inp="${k}"]`); if (!h) continue;
+        try { await h.tap(); pressed.push(labels[k]); } catch { continue; }
+        await new Promise(r => setTimeout(r, 700));
+        if (page.url().split('#')[0] !== start.split('#')[0]) break; // 다른 쪽으로 넘어가면 멈춤(그 탭의 값은 새 쪽에서 사라짐)
+        // 탭마다 쌓인 값을 바로 가져온다(다음 탭에서 쪽이 넘어가도 앞의 값은 남게)
+        try { ev.push(...await page.evaluate(() => window.__ev.splice(0))); } catch {}
+        try { await page.keyboard.press('Escape'); } catch {}
+        await new Promise(r => setTimeout(r, 200));
+      }
+      vitals.inp = inpFromEntries(ev.filter(e => e.name !== 'keydown' && e.name !== 'keyup' && e.name !== 'keypress'));
+      vitals.pressed = pressed;
+    } catch (e) { vitals.inp = null; }
   } catch (e) { err = String(e.message || e).slice(0, 100); }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
@@ -149,6 +181,26 @@ async function runAxe(browser, url, vp, AXE) {
       const r = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
       return r.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
     }, AXE_TAGS);
+  } catch (e) { return null; } finally { await page.close(); }
+}
+
+// Tab 으로 돌며 초점이 모두 가리는 곳(WCAG 2.2 2.4.11)·초점이 안 보이는 곳(2.4.7)을 찾는다. PC 폭에서, 최대 40번.
+async function runFocus(browser, url) {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1366, height: 900 });
+  try {
+    await page.goto(mapUrl(url), { waitUntil: 'networkidle2', timeout: 45000 });
+    // 부드럽게 굴리기(scroll-behavior: smooth)가 있으면 초점이 간 뒤 화면이 늦게 따라온다 → 재는 동안만 끈다
+    await page.addStyleTag({ content: 'html,body,*{scroll-behavior:auto!important}' });
+    await new Promise(r => setTimeout(r, 1500));
+    const checks = [];
+    for (let k = 0; k < 40; k++) {
+      await page.keyboard.press('Tab'); await new Promise(r => setTimeout(r, 250));
+      const c = await page.evaluate(pageFocusCheck);
+      if (c.none && k > 0) break; // 끝까지 돌아 몸통으로 돌아옴
+      checks.push(c);
+    }
+    return focusRules(checks);
   } catch (e) { return null; } finally { await page.close(); }
 }
 
@@ -179,23 +231,26 @@ async function main() {
     const rules = {};
     let axeOk = true;
     for (const vp of [390, 1366]) { const r = await runAxe(browser, t.url, vp, AXE); if (!r) { axeOk = false; continue; } for (const v of r) rules[v.id] = rules[v.id] ? { ...v, nodes: Math.max(rules[v.id].nodes, v.nodes) } : v; }
+    const fr = await runFocus(browser, t.url);
+    if (fr) for (const v of fr.rules) rules[v.id] = v;
     const u = ux[t.id];
     const uxNames = u ? Object.entries(u.counts || {}).filter(([k, v]) => v && NAMES[k]).map(([k, v]) => `${NAMES[k]} ${v}`).join(', ') : '';
     const c = combine({ uxScore: u ? u.score : null, uxNames, axeRules: axeOk ? Object.values(rules) : null, vitals: m.err ? {} : m.vitals, headers: m.headers, deep: deep[t.id] });
-    results.push({ id: t.id, app: t.app, ...c, vitals: m.vitals, err: m.err });
+    results.push({ id: t.id, app: t.app, ...c, vitals: m.vitals, err: m.err, focus: fr });
     process.stdout.write(`${t.id} 통합 ${c.total}점 (LCP ${m.vitals?.lcp ? Math.round(m.vitals.lcp) : '—'}ms CLS ${m.vitals?.cls?.toFixed?.(3) ?? '—'} TBT ${m.vitals?.tbt != null ? Math.round(m.vitals.tbt) : '—'}ms)\n`);
   }
   await browser.close();
 
   const now = new Date().toISOString();
   const order = ['a11y', 'ux', 'perf', 'security', 'network', 'storage', 'maintenance'];
-  let md = `# 통합 100점 기준 ${RUBRIC} · ${now.slice(0, 16)}Z\n\n기준과 근거: \`claude-qa/SCORE-V3.md\`. 성능은 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 세 번 잰 가운데 값이에요(실험실 값). v3.1부터 한글 글꼴을 깐 점검 컴퓨터에서 재서 v3 점수와 바로 견줄 수 없어요.\n\n`;
-  md += `| 화면 | 총점/100 | ${order.map(k => `${AREA_KO[k]}/${CAP[k]}`).join(' | ')} | LCP | CLS | TBT |\n|---|---|${order.map(() => '---').join('|')}|---|---|---|\n`;
-  for (const r of results) md += `| ${r.id} ${r.app} | **${r.total}** | ${order.map(k => r.parts[k]).join(' | ')} | ${r.vitals?.lcp ? (r.vitals.lcp / 1000).toFixed(1) + '초' : '—'} | ${r.vitals?.cls != null ? r.vitals.cls.toFixed(2) : '—'} | ${r.vitals?.tbt != null ? Math.round(r.vitals.tbt) + 'ms' : '—'} |\n`;
+  let md = `# 통합 100점 기준 ${RUBRIC} · ${now.slice(0, 16)}Z\n\n기준과 근거: \`claude-qa/SCORE-V3.md\`. 성능은 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 세 번 잰 가운데 값이에요(실험실 값). v3.1부터 한글 글꼴을 깐 점검 컴퓨터에서 재요. v3.2부터 단추를 실제로 눌러 INP 를 재고, Tab 으로 초점 가림·보임을 봐서 v3.1 점수보다 엄격해요.\n\n`;
+  md += `| 화면 | 총점/100 | ${order.map(k => `${AREA_KO[k]}/${CAP[k]}`).join(' | ')} | LCP | CLS | TBT | INP |\n|---|---|${order.map(() => '---').join('|')}|---|---|---|---|\n`;
+  for (const r of results) md += `| ${r.id} ${r.app} | **${r.total}** | ${order.map(k => r.parts[k]).join(' | ')} | ${r.vitals?.lcp ? (r.vitals.lcp / 1000).toFixed(1) + '초' : '—'} | ${r.vitals?.cls != null ? r.vitals.cls.toFixed(2) : '—'} | ${r.vitals?.tbt != null ? Math.round(r.vitals.tbt) + 'ms' : '—'} | ${r.vitals?.inp != null ? Math.round(r.vitals.inp) + 'ms' : '—'} |\n`;
   md += '\n## 감점 이유(큰 것부터)\n';
   for (const r of results) {
     md += `\n### ${r.id} ${r.app} — ${r.total}점${r.err ? ` (성능 측정 오류: ${r.err})` : ''}\n`;
     for (const x of [...r.lost].sort((a, b) => b.p - a.p)) md += `- [${AREA_KO[x.area] || x.area}] ${x.msg} −${x.p}\n`;
+    md += `- (참고) INP 를 재려고 누른 단추: ${(r.vitals?.pressed || []).join(' · ') || '없음(누를 만한 단추를 못 찾음 → TBT 로 대신)'}\n`;
   }
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, 'score_latest.md'), md);
@@ -203,5 +258,9 @@ async function main() {
   const csv = path.join(HERE, 'db', 'score_runs.csv');
   if (!fs.existsSync(csv)) fs.writeFileSync(csv, 'run_at,rubric,id,total,' + order.join(',') + ',lcp_ms,cls,tbt_ms\n');
   fs.appendFileSync(csv, results.map(r => [now, RUBRIC, r.id, r.total, ...order.map(k => r.parts[k]), r.vitals?.lcp != null ? Math.round(r.vitals.lcp) : '', r.vitals?.cls != null ? r.vitals.cls.toFixed(3) : '', r.vitals?.tbt != null ? Math.round(r.vitals.tbt) : ''].join(',')).join('\n') + '\n');
+  // 눌러 본 검사(v3.2)는 따로 쌓는다: INP·누른 단추 수·Tab 으로 닿은 곳·초점 가림·초점 안 보임
+  const icsv = path.join(HERE, 'db', 'interact_runs.csv');
+  if (!fs.existsSync(icsv)) fs.writeFileSync(icsv, 'run_at,rubric,id,inp_ms,pressed,focus_reached,focus_obscured,focus_invisible\n');
+  fs.appendFileSync(icsv, results.map(r => [now, RUBRIC, r.id, r.vitals?.inp != null ? Math.round(r.vitals.inp) : '', (r.vitals?.pressed || []).length, r.focus ? r.focus.reached : '', r.focus ? (r.focus.rules.find(x => x.id === 'focus-not-obscured') || { nodes: 0 }).nodes : '', r.focus ? (r.focus.rules.find(x => x.id === 'focus-visible') || { nodes: 0 }).nodes : ''].join(',')).join('\n') + '\n');
   console.log('보고: ' + path.join(OUT, 'score_latest.md'));
 }
