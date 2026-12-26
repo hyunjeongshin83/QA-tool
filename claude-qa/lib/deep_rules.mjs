@@ -1,0 +1,95 @@
+// 심화 점검의 보안·저장소 규칙 중, 값을 따져 봐야 하는 것만 모았다(시험하기 쉽게 순수 함수로).
+// 근거는 claude-qa/DEEP-SCAN.md 「근거」(MDN Referrer-Policy·Strict-Transport-Security·Mixed content·Set-Cookie, 12/26 읽음).
+import { headPart } from './html_head.mjs';
+
+const attr = (tag, name) => {
+  const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
+  return m ? (m[1] ?? m[2] ?? m[3] ?? '').trim() : null;
+};
+// <head> 안 <meta name=…> 의 content 값을 문서 순서대로 모두(없으면 [])
+export function metaContents(html, name) {
+  return [...headPart(html).matchAll(/<meta\b[^>]*>/gi)].filter(m => (attr(m[0], 'name') || '').toLowerCase() === name.toLowerCase()).map(m => attr(m[0], 'content') ?? '');
+}
+// 하나만 필요할 때: 마지막 것(없으면 null)
+export function metaContent(html, name) { const a = metaContents(html, name); return a.length ? a[a.length - 1] : null; }
+// 리퍼러 <meta> 가 여러 개면 브라우저는 태그가 들어올 때마다 정책을 바꾼다 → 알아듣는 마지막 값을 쓰도록 순서대로 이어 붙인다
+// (HTML 표준 meta referrer 처리, referrerVerdict 가 알아듣는 마지막 값을 고름)
+export function referrerMetaValue(html) { const a = metaContents(html, 'referrer'); return a.length ? a.join(',') : null; }
+export function httpEquivContent(html, name) {
+  for (const m of headPart(html).matchAll(/<meta\b[^>]*>/gi)) {
+    if ((attr(m[0], 'http-equiv') || '').toLowerCase() === name.toLowerCase()) return attr(m[0], 'content') ?? '';
+  }
+  return null;
+}
+
+const REF_OK = new Set(['no-referrer', 'same-origin', 'strict-origin', 'strict-origin-when-cross-origin', 'origin', 'origin-when-cross-origin']);
+// 리퍼러 정책 값. 여러 값이면 브라우저는 알아듣는 마지막 값을 쓴다.
+// 돌려주는 것: { lose, msg } (lose 0 이면 통과). 값이 없으면 null.
+export function referrerVerdict(value) {
+  if (value === null || value === undefined) return null;
+  const vals = String(value).toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+  const known = vals.filter(v => REF_OK.has(v) || v === 'unsafe-url' || v === 'no-referrer-when-downgrade');
+  const v = known[known.length - 1];
+  if (!v) return { lose: 1, msg: `리퍼러 정책 값 "${String(value).slice(0, 40)}" 을 브라우저가 몰라서 기본값으로 돌아가요` };
+  if (v === 'unsafe-url') return { lose: 3, msg: '리퍼러 정책이 unsafe-url 이에요 — 쪽 주소 전체(경로·검색어)가 http 쪽까지 나가요' };
+  if (v === 'no-referrer-when-downgrade') return { lose: 2, msg: '리퍼러 정책이 no-referrer-when-downgrade 예요 — 다른 사이트로 쪽 주소 전체가 나가요(옛 기본값)' };
+  return { lose: 0, msg: '' };
+}
+
+// HSTS 헤더 값. 1년(31536000초) 미만이면 감점. includeSubDomains·preload 는 참고.
+export function hstsVerdict(value) {
+  if (!value) return null;
+  const m = /max-age\s*=\s*"?(\d+)/i.exec(value);
+  const age = m ? +m[1] : 0;
+  const sub = /includesubdomains/i.test(value), pre = /preload/i.test(value);
+  if (!m) return { lose: 3, age, sub, pre, msg: 'HSTS 헤더에 max-age 가 없어요(브라우저가 무시해요)' };
+  if (age === 0) return { lose: 3, age, sub, pre, msg: 'HSTS max-age=0 이에요 — HSTS 를 끄는 값이에요' };
+  if (age < 31536000) return { lose: 2, age, sub, pre, msg: `HSTS 기간이 ${Math.round(age / 86400)}일이에요(권장 1년 이상)` };
+  return { lose: 0, age, sub, pre, msg: '' };
+}
+
+// https 쪽에서 http 로 부르는 것. 브라우저가 막는 것(blockable)과 https 로 바꿔 주는 것(upgradable)을 나눈다.
+// CSP 에 upgrade-insecure-requests 가 있으면 둘 다 https 로 바뀌므로 감점하지 않는다.
+// kind: 'html'(쪽), 'js'(같은 사이트 스크립트 파일: fetch 류만), 'css'(스타일 파일: url()·글꼴만). base 는 그 파일 주소.
+export function mixedFindings(html, base, csp = '', kind = 'html') {
+  const isHttp = u => { try { return new URL(u, base).protocol === 'http:'; } catch { return false; } };
+  const block = [], up = [], forms = [];
+  const H = kind === 'html', J = kind === 'html' || kind === 'js', C = kind === 'html' || kind === 'css';
+  if (!H) html = String(html || '');
+  if (H) for (const m of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)) if (isHttp(m[1])) block.push('script');
+  if (H) for (const m of html.matchAll(/<link\b([^>]*)>/gi)) { const h = /\bhref=["']([^"']+)["']/i.exec(m[1]); if (h && /rel=["'][^"']*(stylesheet|preload|modulepreload|icon|manifest)/i.test(m[1]) && isHttp(h[1])) block.push('link'); }
+  if (H) for (const m of html.matchAll(/<(iframe|object|embed)\b[^>]*\b(?:src|data)=["']([^"']+)["']/gi)) if (isHttp(m[2])) block.push(m[1].toLowerCase());
+  if (H) for (const m of html.matchAll(/\bsrcset=["']([^"']+)["']/gi)) if (m[1].split(',').some(p => isHttp(p.trim().split(/\s+/)[0]))) block.push('srcset');
+  if (C) for (const m of html.matchAll(/@font-face[^}]*url\(\s*["']?(http:[^"')]+)/gi)) block.push('font');
+  if (J) for (const m of html.matchAll(/\b(?:fetch|EventSource|WebSocket)\(\s*["'`](http:\/\/[^"'`]+)/g)) if (!/^http:\/\/(localhost|127\.0\.0\.1)/.test(m[1])) block.push('fetch');
+  if (H) for (const m of html.matchAll(/<(img|audio|video|source)\b[^>]*\bsrc=["']([^"']+)["']/gi)) if (isHttp(m[2])) {
+    // 숫자 IP 주소는 바꿔 주지 않고 막는다
+    try { if (/^\d+\.\d+\.\d+\.\d+$/.test(new URL(m[2], base).hostname)) { block.push(m[1].toLowerCase()); continue; } } catch {}
+    up.push(m[1].toLowerCase());
+  }
+  if (C) for (const m of html.matchAll(/url\(\s*["']?(http:[^"')]+)/gi)) if (!/@font-face[^}]*$/i.test(html.slice(Math.max(0, m.index - 200), m.index))) up.push('css-image');
+  if (H) for (const m of html.matchAll(/<form\b[^>]*\baction=["']([^"']+)["']/gi)) if (isHttp(m[1])) forms.push('form');
+  const upgrade = /upgrade-insecure-requests/i.test(csp || '');
+  return { block, up, forms, upgrade };
+}
+
+// Set-Cookie 목록 따지기. 돌려주는 것: [{ lose, msg }]
+export function cookieFindings(list) {
+  const out = [];
+  for (const c of list || []) {
+    const name = (c.split('=')[0] || '').trim();
+    const secure = /;\s*secure\b/i.test(c), http = /;\s*httponly\b/i.test(c);
+    const ss = (/;\s*samesite\s*=\s*(\w+)/i.exec(c) || [])[1]?.toLowerCase();
+    if (ss === 'none' && !secure) out.push({ lose: 2, msg: `쿠키 ${name}: SameSite=None 인데 Secure 가 없어요(브라우저가 거부해요)` });
+    else if (!secure || !ss) out.push({ lose: 2, msg: `쿠키 ${name}: ${[!secure && 'Secure', !ss && 'SameSite'].filter(Boolean).join('·')} 가 빠졌어요` });
+    if (/sess|sid|token|auth|login/i.test(name) && !http) out.push({ lose: 2, msg: `쿠키 ${name}: 로그인 쿠키로 보이는데 HttpOnly 가 없어요(스크립트가 읽을 수 있어요)` });
+    if (/^__Host-/.test(name) && (!secure || /;\s*domain\s*=/i.test(c) || !/;\s*path\s*=\s*\/\s*(;|$)/i.test(c))) out.push({ lose: 1, msg: `쿠키 ${name}: __Host- 이름 규칙(Secure·Path=/·Domain 없음)을 어겨서 브라우저가 거부해요` });
+    if (/^__Secure-/.test(name) && !secure) out.push({ lose: 1, msg: `쿠키 ${name}: __Secure- 이름인데 Secure 가 없어요` });
+  }
+  return out;
+}
+
+// 스크립트가 document.cookie 로 직접 쿠키를 만들면서 SameSite·Secure 를 안 붙이는 곳
+export function scriptCookieWrites(text) {
+  return [...String(text).matchAll(/document\.cookie\s*=\s*([^\n]{0,200})/g)].filter(m => !/samesite/i.test(m[1]) || !/secure/i.test(m[1])).length;
+}
