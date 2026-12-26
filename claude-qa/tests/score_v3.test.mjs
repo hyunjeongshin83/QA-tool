@@ -45,5 +45,33 @@ import { median, medianVitals } from '../score_v3.mjs';
 test('성능은 세 번 잰 가운데 값', () => {
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([5, null, 1]), 1); // 짝수 개면 아래쪽 가운데
-  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300 });
+  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300, inp: null, pressed: [] });
+});
+
+import { inpFromEntries, focusRules, safeLabel } from '../lib/interact.mjs';
+test('v3.2 성능: INP 를 재면 TBT 3 + INP 3', () => {
+  assert.equal(perfScore({ lcp: 2000, cls: 0.05, tbt: 100, inp: 150 }).score, 20);
+  assert.equal(perfScore({ lcp: 2000, cls: 0.05, tbt: 100, inp: 350 }).score, 18, '500ms 이하는 절반(1점)');
+  assert.equal(perfScore({ lcp: 2000, cls: 0.05, tbt: 100, inp: 800 }).score, 17);
+  assert.equal(perfScore({ lcp: 2000, cls: 0.05, tbt: 900, inp: 150 }).score, 17, 'TBT 는 3점짜리로');
+  assert.equal(perfScore({ lcp: 2000, cls: 0.05, tbt: 100 }).score, 20, 'INP 못 재면 TBT 6점(예전과 같음)');
+  assert.equal(perfScore({ lcp: 2000, cls: 0.05, tbt: 100, inp: null }).score, 20);
+});
+test('INP 계산: 상호작용마다 가장 긴 것 중 최댓값', () => {
+  assert.equal(inpFromEntries([]), null);
+  assert.equal(inpFromEntries([{ interactionId: 0, duration: 900 }]), null, 'interactionId 없는 것은 셈하지 않음');
+  assert.equal(inpFromEntries([{ interactionId: 1, duration: 40 }, { interactionId: 1, duration: 120 }, { interactionId: 2, duration: 80 }]), 120);
+  const many = Array.from({ length: 60 }, (_, i) => ({ interactionId: i + 1, duration: i === 0 ? 999 : 50 }));
+  assert.equal(inpFromEntries(many), 50, '50번마다 가장 큰 것 하나는 뺌');
+});
+test('Tab 초점 검사 → 감점 규칙', () => {
+  const r = focusRules([{ none: false, key: 'a', name: '메뉴', obscured: true, by: 'fixed header', invisible: false }, { none: false, key: 'a', name: '메뉴', obscured: true, by: 'fixed header' }, { none: false, key: 'b', name: '검색', obscured: false, invisible: true }, { none: true }]);
+  assert.equal(r.reached, 2);
+  assert.deepEqual(r.rules.map(x => [x.id, x.nodes]), [['focus-not-obscured', 1], ['focus-visible', 1]]);
+  assert.equal(focusRules([{ none: false, key: 'c', name: 'x', obscured: false, invisible: false }]).rules.length, 0);
+  assert.equal(a11yScore(r.rules).score, 19);
+});
+test('누르면 안 되는 단추는 누르지 않음', () => {
+  for (const t of ['보내기', '결제하기', '삭제', '로그인', 'Submit', 'Sign in', '저장', '동의합니다', '질문하기', '앱 만들기', 'Generate']) assert.equal(safeLabel(t), false, t);
+  for (const t of ['전체메뉴', 'EN', '탭 목록 펼치기', '다음', 'FAQ 열기']) assert.equal(safeLabel(t), true, t);
 });
