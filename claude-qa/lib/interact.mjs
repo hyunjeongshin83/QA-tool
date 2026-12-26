@@ -27,7 +27,9 @@ export function pageCollectTargets(riskySrc, max) {
   const vis = el => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width >= 8 && r.height >= 8 && s.visibility !== 'hidden' && s.display !== 'none'; }; // 아래쪽에 있어도 누르기 전에 화면으로 끌어온다
   const out = [];
   for (const el of document.querySelectorAll('button, [role="button"], [role="tab"], summary, [aria-expanded]')) {
-    if (el.closest('form') && (el.type === 'submit' || !el.getAttribute('type'))) continue;
+    // 양식에 딸린 제출 단추는 누르지 않는다. form 속성으로 밖에서 묶인 단추도 el.form 으로 잡는다(<button> 은 type 이 없으면 submit)
+    const f = el.form || el.closest('form');
+    if (f && el.tagName === 'BUTTON' && (el.type === 'submit' || !el.getAttribute('type'))) continue;
     if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
     const label = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     if (!label || risky.test(label) || !vis(el)) continue;
@@ -43,7 +45,9 @@ export function pageFocusCheck() {
   const el = document.activeElement;
   if (!el || el === document.body || el === document.documentElement) return { none: true };
   if (el.tagName === 'IFRAME') return { none: false, skip: true, key: 'iframe' };
-  const sig = () => { const s = getComputedStyle(el); return [s.outlineStyle === 'none' ? 'none' : s.outlineStyle + s.outlineWidth + s.outlineColor, s.boxShadow, s.backgroundColor, s.borderTopColor, s.borderBottomColor, s.color, s.textDecorationLine].join('|'); };
+  // 초점 표시는 요소 자신·::before/::after·감싼 부모(:focus-within)에 그릴 수 있다 → 그 모두의 모양을 본다
+  const one = (n, pseudo) => { const s = getComputedStyle(n, pseudo); return [s.outlineStyle === 'none' ? 'none' : s.outlineStyle + s.outlineWidth + s.outlineColor + s.outlineOffset, s.boxShadow, s.backgroundColor, s.borderTopColor, s.borderRightColor, s.borderBottomColor, s.borderLeftColor, s.borderTopWidth, s.borderLeftWidth, s.color, s.textDecorationLine, s.opacity, s.transform, pseudo ? s.content : ''].join('|'); };
+  const sig = () => { const parts = [one(el), one(el, '::before'), one(el, '::after')]; let n = el.parentElement; for (let k = 0; n && k < 2; k++, n = n.parentElement) parts.push(one(n)); return parts.join('#'); };
   const name = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || el.getAttribute('name') || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 30);
   const path = []; for (let n = el; n && n.nodeType === 1 && path.length < 6; n = n.parentElement) path.push(n.tagName + ([...(n.parentElement ? n.parentElement.children : [])].indexOf(n)));
   const key = path.join('<');
