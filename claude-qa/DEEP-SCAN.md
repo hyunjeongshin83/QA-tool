@@ -13,9 +13,9 @@ GET 요청만 보내고, 쪽마다 같은 사이트 파일은 최대 30개만 �
 
 | 영역 | 점수 | 보는 것 | 감점 |
 |---|---|---|---|
-| 보안 | 40 | HTTPS 10 · 콘텐츠 보안 정책(CSP, 헤더나 `<meta http-equiv>`) 6 · 리퍼러 정책 3 · HSTS 3 · https 쪽의 http 파일(혼합 콘텐츠) 6 · 밖 스크립트 무결성(SRI) 6 · 새 창 링크 `rel="noopener"` 3 | 항목마다 위 점수까지 |
+| 보안 | 40 | HTTPS 10 · 콘텐츠 보안 정책(CSP, 헤더나 `<meta http-equiv>`) 6 · 리퍼러 정책 3(없음 3, `unsafe-url` 3, `no-referrer-when-downgrade` 2, 모르는 값 1) · HSTS 3(없음·max-age 없음·0 은 3, 1년 미만 2) · 혼합 콘텐츠 6(브라우저가 막는 것: script·link·iframe·object·srcset·글꼴·숫자 IP 그림·fetch 하나에 2, https 로 바꿔 주는 것: img·audio·video·CSS 그림 하나에 1, CSP `upgrade-insecure-requests` 가 있으면 0) · http 로 보내는 양식 3 · 밖 스크립트 무결성(SRI) 6 · 새 창 링크 `rel="noopener"` 3 | 항목마다 위 점수까지 |
 | 네트워크 | 30 | 첫 응답 800ms 이하 8 · HTML 200KB 이하 5 · HTML 압축 4 · 같은 사이트 JS·CSS 500KB 이하 5 · 캐시 표시(cache-control·etag) 4 · 열리지 않는 파일 8 | |
-| 데이터 저장소 | 15 | 브라우저로 나가면 안 되는 비밀값 후보(Anthropic·OpenAI·GitHub·Slack·AWS 키, 개인 키, Supabase `service_role`) 15 · 브라우저 저장소에 개인정보로 보이는 이름의 값 6 · 쿠키 Secure·SameSite 4 | 비밀값 후보는 한 개라도 −15 |
+| 데이터 저장소 | 15 | 브라우저로 나가면 안 되는 비밀값 후보(Anthropic·OpenAI·GitHub·Slack·AWS 키, 개인 키, Supabase `service_role`) 15 · 브라우저 저장소에 개인정보로 보이는 이름의 값 6 · 쿠키 4(Secure·SameSite 빠짐 2, `SameSite=None` 인데 Secure 없음 2, 로그인 쿠키로 보이는 이름에 HttpOnly 없음 2, `__Host-`·`__Secure-` 이름 규칙 어김 1) | 비밀값 후보는 한 개라도 −15 |
 | 유지보수 | 15 | `<!DOCTYPE html>` 2 · `<html lang>` 2 · meta viewport 3 · 판이 고정 안 된 밖 파일(@latest 등) 6 · 쪽 안 스크립트 150KB 넘음 2 | |
 
 감점 없이 **(참고)** 로만 적는 것: X-Content-Type-Options(호스팅이 정함), 공개용 키(Google `AIza…`, Supabase `anon`)와 그 제한 확인, 쓰는 브라우저 저장소(localStorage·sessionStorage·indexedDB), 밖 데이터 저장소(Supabase·Firebase·Apps Script·Netlify Functions), 남은 `console.log`, 주소 넘어감.
@@ -33,4 +33,11 @@ GET 요청만 보내고, 쪽마다 같은 사이트 파일은 최대 30개만 �
 - web.dev, Time to First Byte — "most sites should strive to have a TTFB of 0.8 seconds or less": https://web.dev/articles/ttfb
 - MDN, Subresource Integrity — 밖(CDN) 파일이 바뀌거나 바꿔치기되는 것을 `integrity` 해시로 막음: https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity
 - MDN, CSP frame-ancestors — 이 지시어는 `<meta>` 로는 안 되고 응답 헤더로만 됨(그래서 `<meta>` CSP 에는 넣지 않음): https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors
-- 리퍼러 정책·HSTS·혼합 콘텐츠·쿠키 SameSite 의 근거 쪽은 아직 읽지 못함. 다음 리서치 회차에 읽고 여기에 더함.
+
+## 근거 (2026-12-26 에 읽은 쪽)
+
+- MDN, Referrer-Policy — 기본값은 `strict-origin-when-cross-origin`(값이 없거나 모르는 값이어도 이것). `unsafe-url` 은 https 쪽 주소 전체를 http 쪽에도 보냄. `no-referrer-when-downgrade` 는 옛 기본값으로, 다른 사이트에 경로·검색어까지 보냄. 여러 값이면 알아듣는 마지막 값을 씀: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy
+- MDN, Strict-Transport-Security — 예시는 1년(31536000)·2년. 미리 넣기 목록(preload)은 max-age 1년 이상 + includeSubDomains + preload 가 조건: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security
+- MDN, Mixed content — img·audio·video·CSS 그림은 브라우저가 https 로 바꿔 줌(숫자 IP 주소면 막음). script·link·iframe·srcset·fetch·글꼴은 막힘. CSP `upgrade-insecure-requests` 는 전부 https 로 바꿈. 양식(form action)은 이 쪽에 없어서, 혼합 콘텐츠가 아니라 「적은 내용이 암호 없이 감」으로 따로 셈: https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content
+- MDN, Set-Cookie — `SameSite=None` 은 Secure 가 있어야 함. HttpOnly 는 스크립트가 못 읽게 해서 XSS 피해를 줄임. `__Secure-` 는 Secure, `__Host-` 는 Secure·Path=/·Domain 없음이 조건. SameSite 가 없을 때 Lax 로 보는 브라우저도 있음(전부는 아님): https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie
+- 값 판정은 `lib/deep_rules.mjs`, 시험은 `node --test claude-qa/tests/deep_rules.test.mjs`.

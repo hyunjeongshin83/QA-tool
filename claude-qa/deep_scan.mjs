@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasHttpEquiv, hasMetaName } from './lib/html_head.mjs';
+import { metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites } from './lib/deep_rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -104,12 +105,27 @@ async function scan(t) {
   if (!/^https:/i.test(t.url)) lose('security', 10, 'HTTPS 가 아니에요');
   else if (!/^https:/i.test(finalUrl)) lose('security', 10, `https 주소가 http 로 넘어가요 → ${finalUrl}`);
   if (!h.get('content-security-policy') && !meta('Content-Security-Policy')) lose('security', 6, '콘텐츠 보안 정책(CSP)이 없어요 — 헤더를 못 바꾸면 <meta http-equiv> 로');
-  if (!h.get('referrer-policy') && !metaName('referrer')) lose('security', 3, '리퍼러 정책이 없어요 — <meta name="referrer" content="strict-origin-when-cross-origin">');
-  if (/^https:/i.test(finalUrl) && !h.get('strict-transport-security')) lose('security', 3, 'HSTS 헤더가 없어요(호스팅 설정)');
+  // 리퍼러: 있는지만이 아니라 값이 안전한지도 본다(<meta> 가 헤더보다 나중에 적용되므로 meta 값을 먼저)
+  const refVal = metaContent(html, 'referrer') ?? h.get('referrer-policy');
+  if (refVal === null || refVal === undefined) lose('security', 3, '리퍼러 정책이 없어요 — <meta name="referrer" content="strict-origin-when-cross-origin">');
+  else { const v = referrerVerdict(refVal); if (v.lose) lose('security', v.lose, v.msg); }
+  // HSTS: 1년 이상인지
+  if (/^https:/i.test(finalUrl)) {
+    const hv = hstsVerdict(h.get('strict-transport-security'));
+    if (!hv) lose('security', 3, 'HSTS 헤더가 없어요(호스팅 설정)');
+    else { if (hv.lose) lose('security', hv.lose, hv.msg); else say(`HSTS ${Math.round(hv.age / 86400)}일${hv.sub ? ' · includeSubDomains' : ''}${hv.pre ? ' · preload' : ''}`); }
+  }
   if (!h.get('x-content-type-options')) say('X-Content-Type-Options 헤더 없음(호스팅이 정하는 값, 감점 없음)');
   const assets = listAssets(html, finalUrl);
-  const mixed = assets.filter(a => a.http);
-  if (/^https:/i.test(finalUrl) && mixed.length) lose('security', Math.min(6, mixed.length * 2), `https 쪽에서 http 로 부르는 파일 ${mixed.length}개`);
+  // 혼합 콘텐츠: 브라우저가 막는 것(스크립트·스타일·iframe·srcset·fetch)은 2점, https 로 바꿔 주는 것(img·audio·video)은 1점
+  if (/^https:/i.test(finalUrl)) {
+    const csp = (h.get('content-security-policy') || '') + ';' + (httpEquivContent(html, 'Content-Security-Policy') || '');
+    const mx = mixedFindings(html, finalUrl, csp);
+    const n = mx.block.length + mx.up.length;
+    if (n && mx.upgrade) say(`http 로 부르는 것 ${n}개 — CSP upgrade-insecure-requests 로 https 로 바뀜(감점 없음)`);
+    else if (n) lose('security', Math.min(6, mx.block.length * 2 + mx.up.length), `https 쪽에서 http 로 부르는 것: 브라우저가 막는 것 ${mx.block.length}개(${[...new Set(mx.block)].join('·') || '없음'}) · 바꿔 주는 것 ${mx.up.length}개`);
+    if (mx.forms.length) lose('security', Math.min(3, mx.forms.length * 2), `http 주소로 보내는 양식 ${mx.forms.length}개 — 적은 내용이 암호 없이 가요`);
+  }
   const extJs = assets.filter(a => a.kind === 'js' && !a.same);
   const noSri = extJs.filter(a => !/\bintegrity=/i.test(a.tag));
   if (noSri.length) lose('security', Math.min(6, noSri.length * 2), `밖에서 부르는 스크립트 ${noSri.length}개에 무결성(SRI) 표시가 없어요`);
@@ -153,8 +169,10 @@ async function scan(t) {
   const backends = [['Supabase', /supabase\.co/], ['Firebase', /firebaseio\.com|firebaseapp\.com|firestore\.googleapis/], ['Google Apps Script', /script\.google\.com/], ['Netlify Functions', /\.netlify\/functions/]].filter(([, re]) => re.test(allText)).map(([n]) => n);
   if (backends.length) say(`밖 데이터 저장소: ${backends.join(', ')}`);
   const cookies = h.getSetCookie ? h.getSetCookie() : [];
-  const weak = cookies.filter(c => !/;\s*secure/i.test(c) || !/;\s*samesite=/i.test(c));
-  if (weak.length) lose('storage', Math.min(4, weak.length * 2), `쿠키 ${weak.length}개에 Secure·SameSite 가 빠졌어요`);
+  const ck = cookieFindings(cookies);
+  if (ck.length) lose('storage', Math.min(4, ck.reduce((a, x) => a + x.lose, 0)), ck.map(x => x.msg).slice(0, 3).join(' · '));
+  const jsCk = scriptCookieWrites(allText);
+  if (jsCk) say(`스크립트가 SameSite·Secure 없이 쿠키를 쓰는 곳 ${jsCk}개(감점 없음, 로그인 값이면 서버 쿠키로)`);
 
   // ── 유지보수 15점
   if (!/^\s*<!doctype html>/i.test(html)) lose('maintenance', 2, '<!DOCTYPE html> 이 맨 앞에 없어요');

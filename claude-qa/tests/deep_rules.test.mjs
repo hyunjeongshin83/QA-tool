@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites } from '../lib/deep_rules.mjs';
+
+test('리퍼러: 값 읽기와 판정', () => {
+  assert.equal(metaContent('<head><meta name="referrer" content="unsafe-url"></head>', 'referrer'), 'unsafe-url');
+  assert.equal(metaContent('<head></head><body><pre>&lt;meta name="referrer"&gt;</pre></body>', 'referrer'), null);
+  assert.equal(referrerVerdict(null), null);
+  assert.equal(referrerVerdict('strict-origin-when-cross-origin').lose, 0);
+  assert.equal(referrerVerdict('unsafe-url').lose, 3);
+  assert.equal(referrerVerdict('no-referrer-when-downgrade').lose, 2);
+  assert.equal(referrerVerdict('no-referrer, unsafe-url').lose, 3, '마지막 값을 씀');
+  assert.equal(referrerVerdict('unsafe-url, strict-origin').lose, 0);
+  assert.equal(referrerVerdict('nonsense').lose, 1);
+});
+
+test('HSTS: 기간', () => {
+  assert.equal(hstsVerdict(''), null);
+  assert.equal(hstsVerdict('max-age=31556952').lose, 0);
+  assert.equal(hstsVerdict('max-age=86400; includeSubDomains').lose, 2);
+  assert.equal(hstsVerdict('max-age=0').lose, 3);
+  assert.equal(hstsVerdict('includeSubDomains').lose, 3);
+  assert.equal(hstsVerdict('max-age=63072000; includeSubDomains; preload').pre, true);
+});
+
+test('혼합 콘텐츠: 막힘·바뀜·양식·upgrade-insecure-requests', () => {
+  const base = 'https://a.example/x/';
+  const html = '<script src="http://cdn.x/a.js"></script><img src="http://p.x/a.png"><img srcset="http://p.x/b.png 2x"><img src="http://93.184.215.14/c.png"><form action="http://f.x/send"></form><img src="/ok.png"><script>fetch("http://api.x/q")</script>';
+  const r = mixedFindings(html, base);
+  assert.deepEqual(r.block.sort(), ['fetch', 'img', 'script', 'srcset']);
+  assert.deepEqual(r.up, ['img']);
+  assert.deepEqual(r.forms, ['form']);
+  assert.equal(r.upgrade, false);
+  assert.equal(mixedFindings(html, base, "default-src 'self'; upgrade-insecure-requests").upgrade, true);
+  assert.deepEqual(mixedFindings('<img src="https://p.x/a.png">', base).up, []);
+  assert.deepEqual(mixedFindings('<script>fetch("http://localhost:8800/x")</script>', base).block, []);
+});
+
+test('쿠키 규칙', () => {
+  assert.deepEqual(cookieFindings(['a=1; Secure; SameSite=Lax']), []);
+  assert.equal(cookieFindings(['a=1; SameSite=None'])[0].lose, 2);
+  assert.match(cookieFindings(['a=1'])[0].msg, /Secure·SameSite/);
+  assert.ok(cookieFindings(['session_id=1; Secure; SameSite=Lax']).some(x => /HttpOnly/.test(x.msg)));
+  assert.equal(cookieFindings(['session_id=1; Secure; SameSite=Lax; HttpOnly']).length, 0);
+  assert.ok(cookieFindings(['__Host-x=1; Secure; SameSite=Lax; Path=/; Domain=a.example']).some(x => /__Host-/.test(x.msg)));
+  assert.equal(cookieFindings(['__Host-x=1; Secure; SameSite=Lax; Path=/']).length, 0);
+  assert.equal(scriptCookieWrites('document.cookie = "a=1; path=/";'), 1);
+  assert.equal(scriptCookieWrites('document.cookie = "a=1; Secure; SameSite=Lax";'), 0);
+});
+
+test('http-equiv 값 읽기', () => {
+  assert.equal(httpEquivContent(`<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; upgrade-insecure-requests"></head>`, 'content-security-policy'), "default-src 'self'; upgrade-insecure-requests");
+});
