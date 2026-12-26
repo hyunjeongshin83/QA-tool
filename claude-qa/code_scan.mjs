@@ -59,7 +59,9 @@ export function scanText(file, txt, { floor = 12 } = {}) {
     // unnamed : 안이 비었거나 svg/img 뿐인 단추에 aria-label·title 이 없음
     for (const m of txt.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)) {
       const inner = m[2].replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<img\b[^>]*>/gi, '').replace(/<[^>]+>/g, '').replace(/&nbsp;|\s/g, '');
-      if (!inner && !/aria-label(ledby)?\s*=|\stitle\s*=/.test(m[1])) add('unnamed', m.index, m[0]);
+      const id = (m[1].match(/\sid\s*=\s*["']([^"']+)["']/) || [])[1];
+      const jsFilled = id && new RegExp(`["']${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']\\s*\\)\\s*\\.(textContent|innerHTML|innerText)\\s*=`).test(txt);
+      if (!inner && !jsFilled && !/aria-label(ledby)?\s*=|\stitle\s*=/.test(m[1])) add('unnamed', m.index, m[0]);
     }
     // dup_label
     const seen = new Map();
@@ -69,13 +71,13 @@ export function scanText(file, txt, { floor = 12 } = {}) {
     }
     for (const [k, idxs] of seen) if (idxs.length > 1) for (const i of idxs.slice(1)) add('dup_label', i, `aria-label="${k}" (${idxs.length}곳)`, { count: idxs.length });
     // html_no_lang
-    for (const m of txt.matchAll(/<html\b[^>]*>/gi)) if (!/\slang\s*=/.test(m[0])) add('html_no_lang', m.index, m[0]);
+    { const m = docHtmlTag(txt); if (m && !/\slang\s*=/.test(m[0])) add('html_no_lang', m.index, m[0]); }
     // click_no_role : div·span·li·td 에 onclick 만
     for (const m of txt.matchAll(/<(div|span|li|td|p)\b[^>]*\sonclick\s*=[^>]*>/gi)) if (!/\srole\s*=/.test(m[0]) || !/\stabindex\s*=/.test(m[0])) add('click_no_role', m.index, m[0]);
     // tabindex_positive
     for (const m of txt.matchAll(/\stabindex\s*=\s*["']?([1-9]\d*)/gi)) add('tabindex_positive', m.index, m[0]);
     // heading_skip : 문서 순서로 h1~h6 단계가 2 이상 뛰면
-    { let prev = 0; for (const m of txt.matchAll(/<h([1-6])\b/gi)) { const n = +m[1]; if (prev && n > prev + 1) add('heading_skip', m.index, `h${prev} → h${n}`); prev = n; } }
+    { let prev = 0; for (const m of maskBlocks(txt).matchAll(/<h([1-6])\b/gi)) { const n = +m[1]; if (prev && n > prev + 1) add('heading_skip', m.index, `h${prev} → h${n}`); prev = n; } }
     // vague_link
     for (const m of txt.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
       const t = m[1].replace(/<[^>]+>/g, '').trim();
@@ -108,6 +110,19 @@ export function scanText(file, txt, { floor = 12 } = {}) {
   return out;
 }
 
+// <html> 문서 태그는 파일 맨 앞쪽의 첫 것만 본다 — 주석·스크립트 문자열 안의 「<html …>」는 문서 태그가 아니다
+export function docHtmlTag(txt) {
+  const m = /<html\b[^>]*>/i.exec(txt);
+  if (!m) return null;
+  const before = txt.slice(0, m.index);
+  if (/<(script|body|head)\b/i.test(before)) return null;
+  return m;
+}
+// <script>·<style> 안을 같은 길이의 공백으로 가려, 글자 위치(줄 번호)는 그대로 두고 문서 구조만 본다
+export function maskBlocks(txt) {
+  return txt.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, m => m.replace(/[^\n]/g, ' '));
+}
+
 const SKIP = new Set(['node_modules', '.git', 'vendor', 'dist', 'build', 'reports', 'test', 'fixtures']);
 export function walk(dir, files = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -125,7 +140,10 @@ export function applyFixes(txt, rules, { floor = 12 } = {}) {
     if (/\shref\s*=\s*(["'])#\1/.test(tag) && !/\sonclick\s*=|\srole\s*=|\sdata-[\w-]+\s*=|\sid\s*=/.test(tag)) { n++; return tag.replace(/\s+href\s*=\s*(["'])#\1/i, ''); }
     return tag;
   });
-  if (rules.includes('html_no_lang')) txt = txt.replace(/<html\b([^>]*)>/gi, (m, a) => /\slang\s*=/.test(a) ? m : (n++, `<html lang="${/[가-힣]/.test(txt) ? 'ko' : 'en'}"${a}>`));
+  if (rules.includes('html_no_lang')) {
+    const m = docHtmlTag(txt);
+    if (m && !/\slang\s*=/.test(m[0])) { n++; const a = m[0].slice(5, -1); txt = txt.slice(0, m.index) + `<html lang="${/[가-힣]/.test(txt) ? 'ko' : 'en'}"${a}>` + txt.slice(m.index + m[0].length); }
+  }
   if (rules.includes('small_font')) txt = txt.replace(/font-size\s*:\s*(\d+(?:\.\d+)?)px/gi, (m, v) => parseFloat(v) < floor ? (n++, `font-size:${floor}px`) : m);
   return [txt, n];
 }
@@ -137,7 +155,8 @@ function main() {
   const opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const floor = parseFloat(opt('--floor', '12')); const only = (opt('--rules', '') || '').split(',').filter(Boolean);
   const apply = a.includes('--apply');
-  const files = walk(path.resolve(dir));
+  const target = path.resolve(dir);
+  const files = fs.statSync(target).isFile() ? [target] : walk(target);
   let all = [];
   for (const f of files) all.push(...scanText(path.relative(path.resolve(dir), f), fs.readFileSync(f, 'utf8'), { floor }));
   if (only.length) all = all.filter(x => only.includes(x.rule));
