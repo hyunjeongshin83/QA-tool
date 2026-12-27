@@ -19,3 +19,6 @@ date,app,source_url,finding,applies_to,proposal,status
 2026-12-26,공통,https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html,"R18 WCAG 2.2 2.4.11: 초점 간 것이 작성자가 만든 것에 모두 가리면 실패(AA), scroll-padding 으로 고침",모든 사이트,통합 v3.2 접근성에 Tab 초점 가림·보임 검사,반영
 2026-12-27,공통,https://www.w3.org/WAI/WCAG22/Understanding/reflow.html,"R19 1.4.10 리플로: 320 CSS px 에서 두 방향 스크롤 없이, 표·지도·그림·동영상·도구 막대는 예외(옆 제목·검색칸은 예외 아님)",모든 사이트,통합 v3.3 접근성에 320px 리플로,반영
 2026-12-27,공통,https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html,"R20 1.4.12 글자 간격: 줄 1.5·문단 뒤 2·자간 0.12·어간 0.16 배에서 잘림·겹침 없어야",모든 사이트,통합 v3.3 접근성에 글자 간격 넓혀 새로 잘리는 글,반영
+2026-12-27,공통,https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html,"R21 2.2.2: 저절로·5초 넘게·다른 내용과 함께 움직이면 멈춤 필요, 로딩만 있는 화면은 예외, 쪽 전체 멈춤 단추 하나 권장",모든 사이트,통합 v3.4 접근성 pause-stop-hide,반영
+2026-12-27,공통,https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion,"R22 움직임 줄이기: 운영체제 설정이 켜지면 움직임을 없애거나 바꿈",모든 사이트,통합 v3.4 에서 reduce 를 켠 채로 잼,반영
+2026-12-27,공통,https://web.dev/articles/strict-csp,"R23 Strict CSP: 허용 목록·unsafe-inline 으론 XSS 를 못 막음, 정적 쪽은 해시, object-src none·base-uri",모든 사이트,심화 보안 CSP 품질 5점,반영

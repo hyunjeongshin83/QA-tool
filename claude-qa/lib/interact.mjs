@@ -136,3 +136,35 @@ export function layoutRules(reflow, clippedNames) {
   if (clippedNames && clippedNames.length) out.push({ id: 'text-spacing', impact: 'serious', nodes: clippedNames.length, names: clippedNames.slice(0, 3) });
   return out;
 }
+
+// ── WCAG 2.2.2 멈추기·정지·숨기기(A): 저절로 시작해 5초 넘게 움직이고 다른 내용과 함께 보이는 것에는 멈출 길이 있어야 한다.
+// 「움직임 줄이기」(prefers-reduced-motion: reduce)를 켠 채로 쪽을 열어, 그래도 5초 넘게(또는 끝없이) 도는 위치·크기 움직임을 센다.
+// 쪽 어디에도 멈춤 단추가 없을 때만 감점. JS 로 직접 옮기는 것은 못 봄(근사).
+export const MOVE_PROPS = /transform|translate|rotate|scale|^left|^top|^right|^bottom|margin|backgroundPosition|background-position|width|height|inset|offset/i;
+export function pageMotionScan() {
+  const MOVE = /transform|translate|rotate|scale|^left|^top|^right|^bottom|margin|backgroundPosition|background-position|width|height|inset|offset/i;
+  const PAUSE = /멈춤|멈추기|일시\s*정지|정지|재생\s*중지|pause|stop/i;
+  const label = el => ((el.getAttribute && (el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('alt'))) || el.textContent || el.value || '').replace(/\s+/g, ' ').trim();
+  const hasPause = [...document.querySelectorAll('button,[role=button],a,input[type=button],input[type=checkbox]')].some(b => PAUSE.test(label(b)) || PAUSE.test(b.closest('label') ? b.closest('label').textContent : ''));
+  const shown = el => { if (!el || !el.getBoundingClientRect) return false; const r = el.getBoundingClientRect(); if (r.width * r.height < 48 * 48) return false;
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) { const s = getComputedStyle(n); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) return false; } return true; };
+  const name = el => { const t = label(el).slice(0, 30); return t || (el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : '')); };
+  const moving = []; const seen = new Set();
+  for (const a of (document.getAnimations ? document.getAnimations() : [])) {
+    if (a.playState !== 'running' || !a.effect) continue;
+    const tm = a.effect.getComputedTiming(); if (!(tm.endTime === Infinity || tm.endTime > 5000)) continue;
+    let keys = []; try { keys = a.effect.getKeyframes().flatMap(k => Object.keys(k)).filter(k => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)); } catch (e) {}
+    if (!keys.some(k => MOVE.test(k))) continue; // 색·투명도만 바뀌는 것은 움직임이 아님
+    const tg = a.effect.target; const el = tg && (tg.nodeType === 1 ? tg : tg.element);
+    if (!shown(el) || seen.has(el)) continue; seen.add(el); moving.push(name(el));
+  }
+  for (const v of document.querySelectorAll('video')) {
+    if (!v.paused && !v.controls && (v.loop || v.duration > 5) && shown(v) && !seen.has(v)) { seen.add(v); moving.push(name(v)); }
+  }
+  for (const m of document.querySelectorAll('marquee')) if (shown(m) && !seen.has(m)) { seen.add(m); moving.push(name(m)); }
+  return { hasPause, moving };
+}
+export function motionRules(scan) {
+  if (!scan || scan.hasPause || !scan.moving.length) return [];
+  return [{ id: 'pause-stop-hide', impact: 'serious', nodes: scan.moving.length, names: scan.moving.slice(0, 3) }];
+}

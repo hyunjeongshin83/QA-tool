@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasHttpEquiv, hasMetaName } from './lib/html_head.mjs';
-import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites } from './lib/deep_rules.mjs';
+import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality } from './lib/deep_rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -99,6 +99,7 @@ async function scan(t) {
   if (!/^https:/i.test(t.url)) lose('security', 10, 'HTTPS 가 아니에요');
   else if (!/^https:/i.test(finalUrl)) lose('security', 10, `https 주소가 http 로 넘어가요 → ${finalUrl}`);
   if (!h.get('content-security-policy') && !meta('Content-Security-Policy')) lose('security', 6, '콘텐츠 보안 정책(CSP)이 없어요 — 헤더를 못 바꾸면 <meta http-equiv> 로');
+  else for (const q of cspQuality([h.get('content-security-policy') || '', httpEquivContent(html, 'Content-Security-Policy') || ''])) lose('security', q.lose, q.msg);
   // 리퍼러: 있는지만이 아니라 값이 안전한지도 본다(<meta> 가 헤더보다 나중에 적용되므로 meta 값을 먼저)
   const refVal = referrerMetaValue(html) ?? h.get('referrer-policy');
   if (refVal === null || refVal === undefined) lose('security', 3, '리퍼러 정책이 없어요 — <meta name="referrer" content="strict-origin-when-cross-origin">');
