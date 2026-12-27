@@ -16,7 +16,7 @@
 
 | 영역 | 점수 | 어떻게 재나 |
 |---|---|---|
-| 접근성 | 25 | axe-core 로 WCAG 2.0·2.1·2.2 A·AA 규칙(`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`)을 휴대폰·PC 폭에서 돌려요. 어긴 규칙 하나마다 한 번: 치명 5, 심각 3, 보통 2, 가벼움 1. v3.2 부터 PC 폭에서 Tab 을 최대 40번 눌러 **초점이 모두 가려지는 곳**(WCAG 2.2 2.4.11, `focus-not-obscured`)과 **초점이 와도 모양이 그대로인 곳**(2.4.7, `focus-visible`)도 봐요. 각각 심각 3 |
+| 접근성 | 25 | axe-core 로 WCAG 2.0·2.1·2.2 A·AA 규칙(`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`)을 휴대폰·PC 폭에서 돌려요. 어긴 규칙 하나마다 한 번: 치명 5, 심각 3, 보통 2, 가벼움 1. v3.2 부터 PC 폭에서 Tab 을 최대 40번 눌러 **초점이 모두 가려지는 곳**(WCAG 2.2 2.4.11, `focus-not-obscured`)과 **초점이 와도 모양이 그대로인 곳**(2.4.7, `focus-visible`)도 봐요. v3.3 부터 **320px 폭에서 쪽 전체가 가로로 넘치는지**(1.4.10, `reflow`)와 **글자 간격을 넓혔을 때 새로 잘리는 글**(1.4.12, `text-spacing`)도 봐요. 각각 심각 3 |
 | 화면 쓰임새 | 15 | 화면 점검 점수(가장 낮은 폭) × 0.15 |
 | 성능 | 20 | 휴대폰 폭·CPU 4배 느리게·느린 4G(왕복 150ms, 1.6Mbps) 가정. LCP 8 · CLS 6 · TBT 6. 좋음 기준 안이면 만점, 1.6배 안이면 절반, 넘으면 0. 못 재면 0. v3.2 부터 위험하지 않은 단추를 최대 5개 실제로 눌러 **INP** 를 재요(Event Timing). 재면 TBT 3 · INP 3(200ms 이하 3, 500ms 이하 1, 넘으면 0), 누를 단추가 없으면 TBT 6 |
 | 보안 | 20 | 심화 점검 보안 40점 × 0.35(14점) + 권장 응답 헤더 6점(nosniff 2 · 틀 넣기 막기 2 · Permissions-Policy 1 · COOP 1) |
@@ -31,7 +31,16 @@
 - OWASP Secure Headers Project, 권장 값 — `X-Content-Type-Options: nosniff`, `X-Frame-Options: deny`, CSP `frame-ancestors 'none'`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`: https://secure-headers-project.owasp.org/best-practices/
 
 - web.dev, Interaction to Next Paint — 클릭·탭·키 입력부터 다음 화면이 그려질 때까지. 좋음 200ms 이하, 개선 필요 500ms 이하. 상호작용 50번마다 가장 큰 것 하나는 뺌. 실험실에서도 잴 수 있지만 「무엇을 눌렀는지」에 따라 값이 달라짐. Event Timing 은 기본 104ms 미만을 안 알려 줘서 `durationThreshold: 16` 으로 낮춤: https://web.dev/articles/inp
+- W3C, Understanding 1.4.10 Reflow — 세로로 읽는 내용은 폭 320 CSS px(1280px 를 400% 확대한 것)에서 두 방향 스크롤 없이 읽혀야 함. 표(칸 하나하나는 아님)·지도·그림·동영상·게임·도구 막대처럼 2차원 배치가 뜻에 필요한 부분은 예외, 그 옆의 제목·검색칸은 예외 아님: https://www.w3.org/WAI/WCAG22/Understanding/reflow.html
+- W3C, Understanding 1.4.12 Text Spacing — 줄 높이 1.5배, 문단 뒤 2배, 자간 0.12배, 어간 0.16배로 바꿔도 내용·기능이 사라지면 안 됨(고정 상자에 잘림, 겹침, 펼칠 길 없는 말줄임): https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html
 - W3C, Understanding 2.4.11 Focus Not Obscured (Minimum) — 초점이 간 것이 작성자가 만든 것(고정 머리말·쿠키 띠 등)에 **모두** 가리면 실패, 일부만 가리면 통과(모두 안 가리는 것은 AAA 2.4.12). 고치는 법: `scroll-padding`(C43): https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html
+
+## v3.2 → v3.3 (12/27)
+
+320px 리플로와 글자 간격을 더해 **v3.2 보다 엄격해요.**
+- 리플로: 폭 320·높이 640 에서 쪽 전체 가로 넘침(`scrollWidth > clientWidth`)이 있으면, 넘친 것 중 가장 바깥 것을 셉니다. 표·코드(pre·code)·그림(svg·canvas)·동영상·틀(iframe)·지도·도구 막대·grid·application 은 W3C 가 말한 「2차원 배치가 뜻에 필요한 것」이라 빼요. 스스로 가로로 굴러가는 상자 안의 것도 빼요(쪽 전체는 안 넘침).
+- 글자 간격: 390px 폭에서 줄 높이 1.5배·문단 뒤 2배·자간 0.12em·어간 0.16em 을 `!important` 로 넣기 전·후를 견줘, 넘침 숨김(hidden·clip·줄 수 자르기) 상자에 **새로** 갇힌 글을 셉니다(원래 잘려 있던 것은 빼요).
+- 일부러 틀린 시험 쪽(고정 폭 600px 상자, 높이에 꼭 맞춘 한 줄 제목)과 맞는 쪽(유연한 상자, 넓은 표·코드)으로 잡는지·안 잡는지 확인했어요.
 
 ## v3.1 → v3.2 (12/26)
 

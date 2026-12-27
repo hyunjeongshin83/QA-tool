@@ -75,3 +75,16 @@ test('누르면 안 되는 단추는 누르지 않음', () => {
   for (const t of ['보내기', '결제하기', '삭제', '로그인', 'Submit', 'Sign in', '저장', '동의합니다', '질문하기', '앱 만들기', 'Generate']) assert.equal(safeLabel(t), false, t);
   for (const t of ['전체메뉴', 'EN', '탭 목록 펼치기', '다음', 'FAQ 열기']) assert.equal(safeLabel(t), true, t);
 });
+
+import { newlyClipped, layoutRules } from '../lib/interact.mjs';
+test('v3.3 글자 간격: 넓힌 뒤 새로 잘린 것만', () => {
+  assert.deepEqual(newlyClipped({ a: '원래 잘림' }, { a: '원래 잘림', b: '새로 잘림' }), ['새로 잘림']);
+  assert.deepEqual(newlyClipped({}, {}), []);
+});
+test('v3.3 리플로·글자 간격 → 감점 규칙', () => {
+  assert.equal(layoutRules({ pageScroll: false, bad: [] }, []).length, 0);
+  assert.equal(layoutRules({ pageScroll: true, bad: [] }, []).length, 0, '넘친 원인이 예외(표·코드)뿐이면 감점 없음');
+  const r = layoutRules({ pageScroll: true, bad: ['긴 주소'] }, ['카드 제목']);
+  assert.deepEqual(r.map(x => x.id), ['reflow', 'text-spacing']);
+  assert.equal(a11yScore(r).score, 19);
+});
