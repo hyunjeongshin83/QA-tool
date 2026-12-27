@@ -208,10 +208,12 @@ async function runFocus(browser, url) {
 async function runLayout(browser, url) {
   const page = await browser.newPage();
   try {
-    await page.setViewport({ width: 320, height: 640, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    // 데스크톱 배치(isMobile 아님)로 폭 320 CSS px: viewport meta 가 없는 쪽도 980px 같은 넓은 기본 폭으로 피해 가지 못하게
+    await page.setViewport({ width: 320, height: 640, isMobile: false, deviceScaleFactor: 1 });
     await page.goto(mapUrl(url), { waitUntil: 'networkidle2', timeout: 45000 });
     await new Promise(r => setTimeout(r, 1500));
     const reflow = await page.evaluate(pageReflowCheck);
+    if (reflow.width > 330) return null; // 320 으로 열리지 않았으면 판정하지 않음
     await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     await new Promise(r => setTimeout(r, 800));
     const before = await page.evaluate(pageClipScan);

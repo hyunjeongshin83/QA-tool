@@ -85,7 +85,7 @@ export function focusRules(checks) {
 // ── v3.3: 리플로(WCAG 1.4.10)·글자 간격(1.4.12)
 // 2차원 배치가 뜻에 필요한 것(표·코드·그림·지도·동영상·틀·도구 막대)은 리플로에서 뺀다(W3C Understanding 1.4.10 의 예외).
 export function pageReflowCheck() {
-  const W = document.documentElement.clientWidth;
+  const W = document.documentElement.clientWidth; // runLayout 이 데스크톱 배치 폭 320 으로 연다(1280px 를 400% 확대한 것과 같음)
   const exempt = el => !!el.closest('table, pre, code, svg, canvas, video, iframe, object, embed, map, [role="toolbar"], [role="grid"], [role="application"], math');
   const scrollsItself = el => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n); if (/(auto|scroll|hidden|clip)/.test(s.overflowX) && n.clientWidth < n.scrollWidth + 1) return true; } return false; };
   const pageScroll = document.documentElement.scrollWidth > W + 1;
@@ -93,8 +93,11 @@ export function pageReflowCheck() {
   if (pageScroll) {
     for (const el of document.body.querySelectorAll('*')) {
       const r = el.getBoundingClientRect();
-      if (r.width < 1 || r.right <= W + 1 || exempt(el) || scrollsItself(el)) continue;
-      const s = getComputedStyle(el); if (s.position === 'fixed' || s.visibility === 'hidden' || s.display === 'none') continue;
+      const s = getComputedStyle(el);
+      // 상자 자신이 넘치거나, 상자는 맞는데 안의 글(끊기지 않는 긴 글·nowrap)이 넘치는 것
+      const right = el => { const b = el.getBoundingClientRect(); const t = getComputedStyle(el); return Math.max(b.right, t.overflowX === 'visible' ? b.left + el.scrollWidth : b.right); };
+      if (r.width < 1 || right(el) <= W + 1 || exempt(el) || scrollsItself(el)) continue;
+      if (s.position === 'fixed' || s.visibility === 'hidden' || s.display === 'none') continue;
       // 넘친 것 중 가장 바깥(부모는 안 넘친 것)만 센다
       const p = el.parentElement; if (p && p !== document.body && p.getBoundingClientRect().right > W + 1 && !exempt(p)) continue;
       bad.push((el.getAttribute('aria-label') || el.textContent || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 30) || el.tagName.toLowerCase());
