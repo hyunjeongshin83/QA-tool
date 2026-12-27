@@ -31,7 +31,10 @@ test('접근성은 규칙 하나당 한 번만, 무게대로', () => {
 });
 
 test('접근성 검사를 못 돌리면 접근성 0점', () => {
-  assert.equal(combine({ uxScore: 100, axeRules: null, vitals: goodVitals, headers: goodHeaders, deep: fullDeep }).parts.a11y, 0);
+  const um = combine({ uxScore: 100, axeRules: null, vitals: goodVitals, headers: goodHeaders, deep: fullDeep });
+  assert.equal(um.parts.a11y, null, '검사 도구가 못 돌면 0점이 아니라 못 잼');
+  assert.deepEqual(um.unmeasured, ['a11y']);
+  assert.equal(um.total, 100, '나머지 75점 만점이면 100점으로 환산');
 });
 
 test('막지 않는 헤더 값은 점수를 주지 않음(frame-ancestors *, COOP unsafe-none, 빈 Permissions-Policy)', () => {
