@@ -31,6 +31,7 @@
 - OWASP Secure Headers Project, 권장 값 — `X-Content-Type-Options: nosniff`, `X-Frame-Options: deny`, CSP `frame-ancestors 'none'`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`: https://secure-headers-project.owasp.org/best-practices/
 
 - web.dev, Interaction to Next Paint — 클릭·탭·키 입력부터 다음 화면이 그려질 때까지. 좋음 200ms 이하, 개선 필요 500ms 이하. 상호작용 50번마다 가장 큰 것 하나는 뺌. 실험실에서도 잴 수 있지만 「무엇을 눌렀는지」에 따라 값이 달라짐. Event Timing 은 기본 104ms 미만을 안 알려 줘서 `durationThreshold: 16` 으로 낮춤: https://web.dev/articles/inp
+- web.dev, Sign-in form best practices — 로그인 비밀번호 칸은 `autocomplete="current-password"`, 가입은 `new-password`, 이메일 칸은 `username` 으로 비밀번호 관리자가 채우게: https://web.dev/articles/sign-in-form-best-practices
 - W3C, Understanding 3.3.8 Accessible Authentication (Minimum) — 사이트별 비밀번호를 외우는 것은 인지 기능 시험, 비밀번호 관리자·붙여넣기가 되면 통과, 막으면 다른 방법이 없는 한 실패: https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html
 - W3C, Understanding 2.2.2 Pause, Stop, Hide — 저절로 시작해 5초 넘게 움직이고 다른 내용과 함께 보이면 멈추기·정지·숨기기가 있어야 함. 초점이 있을 때만 멈추는 것은 안 됨, 로딩 표시만 있는 화면은 예외: https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html
 - MDN, prefers-reduced-motion — 운영체제 「움직임 줄이기」(Windows 애니메이션 효과·macOS 동작 줄이기·Android 애니메이션 삭제)가 켜지면 움직임을 없애거나 줄이거나 바꾸라고 함: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
@@ -44,7 +45,7 @@
 - 처음 열었을 때 보이는 비밀번호 칸마다 실제로 붙여넣기 이벤트를 보내 막히는지(`preventDefault`) 보고, 칸이나 양식에 `autocomplete="off"` 가 있는지 봐요. 둘 중 하나라도 있으면 `accessible-auth` 심각 3.
 - 이유: W3C 는 비밀번호를 외워 치게 만드는 것을 「인지 기능 시험」으로 보고, 비밀번호 관리자·붙여넣기를 막으면 다른 로그인 방법이 없는 한 실패라고 해요.
 - API 키·토큰처럼 이 사이트에 로그인하는 칸이 아닌 설정값 칸(이름·라벨에 api·key·token·키·토큰)은 인증이 아니라서 빼요(개발 창구 앱 만들기의 「API 키」 칸).
-- 한계: 단추를 눌러야 나타나는 로그인 창은 아직 열지 않아요. 일부러 틀린 시험 쪽(붙여넣기 막기, 자동 채움 끄기)은 잡고 `autocomplete="current-password"` 쪽은 안 잡는 것을 확인했어요. NPCC 연구자 로그인 창은 손으로 열어 통과를 확인했어요.
+- v3.6 부터 「로그인·log in·sign in」 단추(폼 제출 단추·링크가 아닌 것, 최대 2개)를 눌러 열리는 로그인 창의 비밀번호 칸도 봐요. 누르는 동안 다른 쪽으로 넘어가는 이동과 GET 이 아닌 요청은 막아서 아무것도 보내지 않아요. 시험 쪽으로 단추로 여는 창의 붙여넣기 막힘은 잡고, `current-password` 창과 다른 쪽으로 넘어가는 로그인 단추는 안 잡는 것을 확인했어요. NPCC 「R&D 연구자 로그인」 창은 통과. 일부러 틀린 시험 쪽(붙여넣기 막기, 자동 채움 끄기)은 잡고 `autocomplete="current-password"` 쪽은 안 잡는 것을 확인했어요. NPCC 연구자 로그인 창은 손으로 열어 통과를 확인했어요.
 
 ## 등록한 스크립트만 실행되는 쪽(Strict CSP) 재기 (12/27 저녁)
 
