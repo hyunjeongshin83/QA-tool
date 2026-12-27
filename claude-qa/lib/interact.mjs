@@ -81,3 +81,58 @@ export function focusRules(checks) {
   if (inv.length) out.push({ id: 'focus-visible', impact: 'serious', nodes: inv.length, names: inv.slice(0, 3).map(c => c.name) });
   return { rules: out, reached: list.length };
 }
+
+// ── v3.3: 리플로(WCAG 1.4.10)·글자 간격(1.4.12)
+// 2차원 배치가 뜻에 필요한 것(표·코드·그림·지도·동영상·틀·도구 막대)은 리플로에서 뺀다(W3C Understanding 1.4.10 의 예외).
+export function pageReflowCheck() {
+  const W = document.documentElement.clientWidth; // runLayout 이 데스크톱 배치 폭 320 으로 연다(1280px 를 400% 확대한 것과 같음)
+  const exempt = el => !!el.closest('table, pre, code, svg, canvas, video, iframe, object, embed, map, [role="toolbar"], [role="grid"], [role="application"], math');
+  const scrollsItself = el => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n); if (/(auto|scroll|hidden|clip)/.test(s.overflowX) && n.clientWidth < n.scrollWidth + 1) return true; } return false; };
+  const pageScroll = document.documentElement.scrollWidth > W + 1;
+  const bad = [];
+  if (pageScroll) {
+    for (const el of document.body.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      // 상자 자신이 넘치거나, 상자는 맞는데 안의 글(끊기지 않는 긴 글·nowrap)이 넘치는 것
+      const right = el => { const b = el.getBoundingClientRect(); const t = getComputedStyle(el); return Math.max(b.right, t.overflowX === 'visible' ? b.left + el.scrollWidth : b.right); };
+      if (r.width < 1 || right(el) <= W + 1 || exempt(el) || scrollsItself(el)) continue;
+      if (s.position === 'fixed' || s.visibility === 'hidden' || s.display === 'none') continue;
+      // 넘친 것 중 가장 바깥(부모는 안 넘친 것)만 센다
+      const p = el.parentElement; if (p && p !== document.body && p.getBoundingClientRect().right > W + 1 && !exempt(p)) continue;
+      bad.push((el.getAttribute('aria-label') || el.textContent || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 30) || el.tagName.toLowerCase());
+      if (bad.length >= 20) break;
+    }
+  }
+  return { width: W, scrollWidth: document.documentElement.scrollWidth, pageScroll, bad };
+}
+
+// 글자 간격을 W3C 값으로 넓히기 전·후를 견줘, 새로 잘리는 글(넘침 숨김 상자에 갇힌 글)을 찾는다.
+export const SPACING_CSS = '*:not(svg):not(svg *){line-height:1.5!important;letter-spacing:0.12em!important;word-spacing:0.16em!important}p{margin-bottom:2em!important}';
+export function pageClipScan() {
+  const out = {};
+  for (const el of document.body.querySelectorAll('*')) {
+    if (!el.childNodes.length || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 1)) continue; // 글자를 직접 품은 것만
+    const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden') continue;
+    let n = el, clipped = false;
+    for (let k = 0; n && n !== document.body && k < 4; k++, n = n.parentElement) {
+      const t = getComputedStyle(n);
+      const hid = v => /(hidden|clip)/.test(v);
+      if ((hid(t.overflowY) && n.scrollHeight > n.clientHeight + 2) || (hid(t.overflowX) && n.scrollWidth > n.clientWidth + 2) || (t.webkitLineClamp && t.webkitLineClamp !== 'none' && n.scrollHeight > n.clientHeight + 2)) { clipped = true; break; }
+    }
+    if (!clipped) continue;
+    const path = []; for (let m = el; m && m.nodeType === 1 && path.length < 6; m = m.parentElement) path.push(m.tagName + ([...(m.parentElement ? m.parentElement.children : [])].indexOf(m)));
+    out[path.join('<')] = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+  }
+  return out;
+}
+// 전·후 결과 → 새로 잘린 것
+export function newlyClipped(before, after) {
+  return Object.keys(after || {}).filter(k => !(before && k in before)).map(k => after[k]);
+}
+export function layoutRules(reflow, clippedNames) {
+  const out = [];
+  if (reflow && reflow.pageScroll && reflow.bad.length) out.push({ id: 'reflow', impact: 'serious', nodes: reflow.bad.length, names: reflow.bad.slice(0, 3) });
+  if (clippedNames && clippedNames.length) out.push({ id: 'text-spacing', impact: 'serious', nodes: clippedNames.length, names: clippedNames.slice(0, 3) });
+  return out;
+}
