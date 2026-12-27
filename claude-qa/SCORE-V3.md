@@ -37,6 +37,11 @@
 - W3C, Understanding 1.4.12 Text Spacing — 줄 높이 1.5배, 문단 뒤 2배, 자간 0.12배, 어간 0.16배로 바꿔도 내용·기능이 사라지면 안 됨(고정 상자에 잘림, 겹침, 펼칠 길 없는 말줄임): https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html
 - W3C, Understanding 2.4.11 Focus Not Obscured (Minimum) — 초점이 간 것이 작성자가 만든 것(고정 머리말·쿠키 띠 등)에 **모두** 가리면 실패, 일부만 가리면 통과(모두 안 가리는 것은 AAA 2.4.12). 고치는 법: `scroll-padding`(C43): https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html
 
+## 등록한 스크립트만 실행되는 쪽(Strict CSP) 재기 (12/27 저녁)
+
+- 접근성 검사 도구(axe)와 재기용 스타일(초점·글자 간격)은 쪽에 `<script>`·`<style>` 로 끼워 넣어서, 쪽 안 스크립트를 해시로만 허용하는 쪽에서는 막혀요. 그래서 **이 세 단계만** 쪽의 CSP 를 건너뛰고 재요(`page.setBypassCSP`). 성능·움직임·화면 점검(기능·콘솔 오류)·사용자 시험·심화(보안 정책) 점검은 실제 CSP 가 켜진 채로 돌아서, 정책 때문에 깨진 화면은 그대로 잡혀요.
+- 검사 도구가 못 돌았을 때는 접근성을 0점이 아니라 **못 잼**으로 적고, 나머지 75점을 100점으로 환산해 총점 옆에 「(환산)」을 붙여요. DB(`score_runs.csv`)의 접근성 칸은 비워요.
+
 ## v3.3 → v3.4 (12/27 오후)
 
 움직임 검사를 더해 **v3.3 보다 엄격해요.**

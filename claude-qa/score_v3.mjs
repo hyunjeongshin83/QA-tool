@@ -86,7 +86,9 @@ export function combine({ uxScore, uxNames, axeRules, vitals, headers, deep }) {
   parts.ux = uxScore == null ? 0 : scale(uxScore, 100, CAP.ux);
   if (uxScore == null) lost.push({ area: 'ux', p: CAP.ux, msg: '화면 점검 결과 없음' });
   else if (uxScore < 100) lost.push({ area: 'ux', p: Math.round((CAP.ux - parts.ux) * 10) / 10, msg: `화면 점검 ${uxScore}점: ${uxNames || ''}`.trim() });
-  const a = a11yScore(axeRules || []); parts.a11y = axeRules ? a.score : 0; lost.push(...(axeRules ? a.lost : [{ area: 'a11y', p: CAP.a11y, msg: '접근성 검사를 못 돌림' }]));
+  // 접근성 검사 도구가 못 돌았으면 0점이 아니라 「못 잼」: 그 25점은 빼고 나머지를 100점으로 환산한다
+  const a = a11yScore(axeRules || []); parts.a11y = axeRules ? a.score : null;
+  if (axeRules) lost.push(...a.lost); else lost.push({ area: 'a11y', p: 0, msg: `접근성 검사를 못 돌림 — 못 잼(나머지 ${100 - CAP.a11y}점을 100점으로 환산)` });
   const p = perfScore(vitals || {}); parts.perf = p.score; lost.push(...p.lost);
   const hs = headerScore(headers || {});
   const d = deep || { parts: { security: 0, network: 0, storage: 0, maintenance: 0 }, lost: [{ area: 'security', p: 40, msg: '심화 점검 결과 없음' }] };
@@ -97,8 +99,9 @@ export function combine({ uxScore, uxNames, axeRules, vitals, headers, deep }) {
   const ratio = { security: 14 / 40, network: 10 / 30, storage: 5 / 15, maintenance: 5 / 15 };
   for (const x of d.lost || []) lost.push({ area: x.area, p: Math.round(x.p * (ratio[x.area] || 1) * 10) / 10, msg: x.msg });
   lost.push(...hs.lost);
-  const total = Math.round(Object.values(parts).reduce((s, v) => s + v, 0));
-  return { total, parts, lost };
+  const sum = Object.values(parts).reduce((s, v) => s + (v ?? 0), 0);
+  const total = Math.round(parts.a11y == null ? sum * 100 / (100 - CAP.a11y) : sum);
+  return { total, parts, lost, unmeasured: parts.a11y == null ? ['a11y'] : [] };
 }
 
 // ── 아래는 실제 실행(시험에서 불러올 때는 돌지 않음)
@@ -172,6 +175,9 @@ async function measurePage(browser, url) {
 
 async function runAxe(browser, url, vp, AXE) {
   const page = await browser.newPage();
+  // 검사 도구(axe)를 <script> 로 끼워 넣으므로, 쪽 안 스크립트를 해시로만 허용하는 쪽(Strict CSP)에서는 막힌다.
+  // 이 단계에서만 쪽의 CSP 를 건너뛴다. 성능·기능·콘솔 오류·심화(보안 정책) 점검은 실제 CSP 가 켜진 채로 돈다.
+  await page.setBypassCSP(true);
   await page.setViewport(vp === 390 ? { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { width: 1366, height: 900 });
   try {
     await page.goto(mapUrl(url), { waitUntil: 'networkidle2', timeout: 45000 });
@@ -187,6 +193,7 @@ async function runAxe(browser, url, vp, AXE) {
 // Tab 으로 돌며 초점이 모두 가리는 곳(WCAG 2.2 2.4.11)·초점이 안 보이는 곳(2.4.7)을 찾는다. PC 폭에서, 최대 40번.
 async function runFocus(browser, url) {
   const page = await browser.newPage();
+  await page.setBypassCSP(true); // 재기용 <style>(부드러운 굴리기 끄기)을 넣으므로 이 단계만 CSP 건너뜀
   await page.setViewport({ width: 1366, height: 900 });
   try {
     await page.goto(mapUrl(url), { waitUntil: 'networkidle2', timeout: 45000 });
@@ -207,6 +214,7 @@ async function runFocus(browser, url) {
 // 320px 폭에서 쪽 전체가 가로로 넘치는지(1.4.10), 글자 간격을 넓혔을 때 새로 잘리는 글이 있는지(1.4.12)
 async function runLayout(browser, url) {
   const page = await browser.newPage();
+  await page.setBypassCSP(true); // 재기용 <style>(글자 간격)을 넣으므로 이 단계만 CSP 건너뜀
   try {
     // 데스크톱 배치(isMobile 아님)로 폭 320 CSS px: viewport meta 가 없는 쪽도 980px 같은 넓은 기본 폭으로 피해 가지 못하게
     await page.setViewport({ width: 320, height: 640, isMobile: false, deviceScaleFactor: 1 });
@@ -282,7 +290,7 @@ async function main() {
   const order = ['a11y', 'ux', 'perf', 'security', 'network', 'storage', 'maintenance'];
   let md = `# 통합 100점 기준 ${RUBRIC} · ${now.slice(0, 16)}Z\n\n기준과 근거: \`claude-qa/SCORE-V3.md\`. 성능은 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 세 번 잰 가운데 값이에요(실험실 값). v3.1부터 한글 글꼴을 깐 점검 컴퓨터에서 재요. v3.2부터 단추를 실제로 눌러 INP 를 재고 Tab 으로 초점을 보며, v3.3부터 320px 리플로·글자 간격, v3.4부터 움직임 줄이기 설정에서도 멈추지 않는 움직임(2.2.2)도 봐서 앞 판보다 엄격해요.\n\n`;
   md += `| 화면 | 총점/100 | ${order.map(k => `${AREA_KO[k]}/${CAP[k]}`).join(' | ')} | LCP | CLS | TBT | INP |\n|---|---|${order.map(() => '---').join('|')}|---|---|---|---|\n`;
-  for (const r of results) md += `| ${r.id} ${r.app} | **${r.total}** | ${order.map(k => r.parts[k]).join(' | ')} | ${r.vitals?.lcp ? (r.vitals.lcp / 1000).toFixed(1) + '초' : '—'} | ${r.vitals?.cls != null ? r.vitals.cls.toFixed(2) : '—'} | ${r.vitals?.tbt != null ? Math.round(r.vitals.tbt) + 'ms' : '—'} | ${r.vitals?.inp != null ? Math.round(r.vitals.inp) + 'ms' : '—'} |\n`;
+  for (const r of results) md += `| ${r.id} ${r.app} | **${r.total}**${r.unmeasured?.length ? '(환산)' : ''} | ${order.map(k => r.parts[k] ?? '못 잼').join(' | ')} | ${r.vitals?.lcp ? (r.vitals.lcp / 1000).toFixed(1) + '초' : '—'} | ${r.vitals?.cls != null ? r.vitals.cls.toFixed(2) : '—'} | ${r.vitals?.tbt != null ? Math.round(r.vitals.tbt) + 'ms' : '—'} | ${r.vitals?.inp != null ? Math.round(r.vitals.inp) + 'ms' : '—'} |\n`;
   md += '\n## 감점 이유(큰 것부터)\n';
   for (const r of results) {
     md += `\n### ${r.id} ${r.app} — ${r.total}점${r.err ? ` (성능 측정 오류: ${r.err})` : ''}\n`;
