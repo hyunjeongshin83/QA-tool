@@ -182,6 +182,9 @@ export function pageAuthCheck() {
     const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
     let hidden = false; for (let n = el; n && n.nodeType === 1; n = n.parentElement) { const st = getComputedStyle(n); if (st.visibility === 'hidden' || st.display === 'none' || +st.opacity === 0) { hidden = true; break; } }
     if (hidden) continue; // 지금 보이지 않는 칸(닫힌 로그인 창 등)은 보지 않음
+    // API 키·토큰 입력칸은 이 사이트에 로그인하는 칸(인증)이 아니라 설정값이라 3.3.8 대상이 아님
+    const lbl = [el.name, el.id, el.getAttribute('aria-label'), el.placeholder, ...(el.labels ? [...el.labels].map(l => l.textContent) : [])].join(' ');
+    if (/api|token|토큰|키\b|키$|\bkey\b|secret/i.test(lbl)) continue;
     const ac = (el.getAttribute('autocomplete') || (el.form && el.form.getAttribute('autocomplete')) || '').trim().toLowerCase();
     let pasteBlocked = false;
     try { const dt = new DataTransfer(); dt.setData('text/plain', 'x'); const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); el.dispatchEvent(ev); pasteBlocked = ev.defaultPrevented; } catch (e) {}
