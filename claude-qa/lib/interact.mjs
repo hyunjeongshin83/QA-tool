@@ -199,7 +199,7 @@ export function authRules(list) {
   return [{ id: 'accessible-auth', impact: 'serious', nodes: list.length, names: list.slice(0, 3).map(x => x.name + (x.pasteBlocked ? '(붙여넣기 막힘)' : '(자동 채움 끔)')) }];
 }
 
-// 로그인 창을 여는 단추(폼 제출 단추·링크가 아닌 것) 이름을 최대 2개 찾는다. 3.3.8 검사를 단추로 여는 로그인 창까지 넓히려고.
+// 로그인 창을 여는 단추(폼 제출 단추·링크가 아닌 것)를 최대 2개 찾아 표시하고 {id, label} 을 돌려준다. 3.3.8 검사를 단추로 여는 로그인 창까지 넓히려고.
 export function pageLoginOpeners() {
   const LOGIN = /로그인|log\s?-?in|sign\s?-?in/i;
   const out = [];
@@ -208,7 +208,8 @@ export function pageLoginOpeners() {
     const t = (b.getAttribute('aria-label') || b.textContent || '').replace(/\s+/g, ' ').trim();
     if (!t || t.length > 30 || !LOGIN.test(t) || /로그아웃|logout|sign\s?out/i.test(t)) continue;
     const r = b.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
-    out.push(t); if (out.length >= 2) break;
+    // 같은 이름 단추가 여럿이어도 고른 그 단추를 누르도록 표시를 단다
+    b.setAttribute('data-qa-login', String(out.length)); out.push({ id: String(out.length), label: t }); if (out.length >= 2) break;
   }
   return out;
 }

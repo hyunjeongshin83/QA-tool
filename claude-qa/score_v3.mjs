@@ -247,8 +247,8 @@ async function runMotion(browser, url) {
     if (openers.length) {
       await page.setRequestInterception(true);
       page.on('request', rq => { if (rq.method() !== 'GET' || (rq.isNavigationRequest() && rq.frame() === page.mainFrame())) rq.abort().catch(() => {}); else rq.continue().catch(() => {}); });
-      for (const label of openers) {
-        await page.evaluate(l => { const b = [...document.querySelectorAll('button,[role=button]')].find(x => (x.getAttribute('aria-label') || x.textContent || '').replace(/\s+/g, ' ').trim() === l); if (b) b.click(); }, label);
+      for (const { id, label } of openers) {
+        await page.evaluate(i => { const b = document.querySelector('[data-qa-login="' + i + '"]'); if (b) b.click(); }, id);
         await new Promise(r => setTimeout(r, 800));
         for (const m of await page.evaluate(pageAuthCheck)) if (!auth.some(a => a.name === m.name)) auth.push({ ...m, name: m.name + '·' + label.slice(0, 10) });
       }
