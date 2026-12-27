@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasHttpEquiv, hasMetaName } from './lib/html_head.mjs';
-import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality } from './lib/deep_rules.mjs';
+import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings } from './lib/deep_rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -100,6 +100,8 @@ async function scan(t) {
   else if (!/^https:/i.test(finalUrl)) lose('security', 10, `https 주소가 http 로 넘어가요 → ${finalUrl}`);
   if (!h.get('content-security-policy') && !meta('Content-Security-Policy')) lose('security', 6, '콘텐츠 보안 정책(CSP)이 없어요 — 헤더를 못 바꾸면 <meta http-equiv> 로');
   else for (const q of cspQuality([h.get('content-security-policy') || '', httpEquivContent(html, 'Content-Security-Policy') || ''])) lose('security', q.lose, q.msg);
+  // 민감한 칸을 GET 양식으로 보내면 주소에 실림(CWE-598)
+  { const gf = getFormFindings(html); if (gf.length) lose('security', Math.min(4, gf.length * 2), `민감한 칸(${gf.flatMap(f => f.fields).slice(0, 3).join('·')})을 GET 양식으로 보내 주소에 실려요 — method="post" 로`); }
   // 리퍼러: 있는지만이 아니라 값이 안전한지도 본다(<meta> 가 헤더보다 나중에 적용되므로 meta 값을 먼저)
   const refVal = referrerMetaValue(html) ?? h.get('referrer-policy');
   if (refVal === null || refVal === undefined) lose('security', 3, '리퍼러 정책이 없어요 — <meta name="referrer" content="strict-origin-when-cross-origin">');

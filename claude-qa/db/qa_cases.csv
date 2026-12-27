@@ -33,3 +33,5 @@ C31,심화: 데이터 저장소(15),"브라우저로 나가는 비밀값 후보 
 C32,심화: 유지보수(15),"DOCTYPE · html lang · meta viewport · 밖 파일 판 고정 · 쪽 안 스크립트 150KB 이하",auto,15점,DEEP-SCAN.md
 C33,통합: 접근성(움직임),"움직임 줄이기에서도 5초 넘게 도는 위치·크기 움직임 0, 있으면 멈춤 단추(WCAG 2.2.2 근사)",auto,심각 3,SCORE-V3.md · https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html
 C34,심화: 보안(CSP 품질),"script-src 있음 · 해시·nonce 없는 unsafe-inline 없음 · unsafe-eval 없음 · object-src none · base-uri",auto,5점,DEEP-SCAN.md · https://web.dev/articles/strict-csp
+C35,통합: 접근성(인증),"보이는 비밀번호 칸의 붙여넣기 막힘 0 · autocomplete=off 0 (WCAG 3.3.8)",auto,심각 3,SCORE-V3.md · https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html
+C36,심화: 보안(GET 양식),"action 이 있는 GET 양식에 비밀번호·이메일·전화 칸 0 (CWE-598)",auto,4점,DEEP-SCAN.md · https://cwe.mitre.org/data/definitions/598.html
