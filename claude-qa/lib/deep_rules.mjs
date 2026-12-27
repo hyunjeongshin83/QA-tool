@@ -106,7 +106,8 @@ export function pinned(u) {
 // CSP 품질(web.dev Strict CSP): 있는지만이 아니라 스크립트를 실제로 막는지 본다.
 // 여러 정책(헤더+meta)이 있으면 모두 지켜야 하므로, 항목마다 가장 엄격한 쪽으로 본다(하나라도 막으면 막힘).
 export function cspQuality(policies) {
-  const list = (Array.isArray(policies) ? policies : [policies]).filter(p => p && p.trim());
+  // 헤더가 여러 개면 Headers.get() 이 쉼표로 이어 붙이므로 쉼표로 다시 나눈다(CSP 값 안에는 쉼표가 없음)
+  const list = (Array.isArray(policies) ? policies : [policies]).flatMap(p => (p || '').split(',')).filter(p => p && p.trim());
   if (!list.length) return [];
   const dir = (p, n) => { const d = p.split(';').map(x => x.trim()).find(x => x.toLowerCase().startsWith(n + ' ') || x.toLowerCase() === n); return d === undefined ? null : d.slice(n.length).trim().toLowerCase(); };
   const out = [];

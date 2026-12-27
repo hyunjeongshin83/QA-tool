@@ -145,14 +145,19 @@ export function pageMotionScan() {
   const MOVE = /transform|translate|rotate|scale|^left|^top|^right|^bottom|margin|backgroundPosition|background-position|width|height|inset|offset/i;
   const PAUSE = /멈춤|멈추기|일시\s*정지|정지|재생\s*중지|pause|stop/i;
   const label = el => ((el.getAttribute && (el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('alt'))) || el.textContent || el.value || '').replace(/\s+/g, ' ').trim();
-  const hasPause = [...document.querySelectorAll('button,[role=button],a,input[type=button],input[type=checkbox]')].some(b => PAUSE.test(label(b)) || PAUSE.test(b.closest('label') ? b.closest('label').textContent : ''));
+  // 멈춤 단추는 보이고 눌리는 것만(숨거나 disabled 인 것은 멈출 길이 아님)
+  const usable = b => { if (b.disabled || b.getAttribute('aria-disabled') === 'true') return false; const r = b.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false;
+    for (let n = b; n && n.nodeType === 1; n = n.parentElement) { const s = getComputedStyle(n); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) return false; } return true; };
+  const hasPause = [...document.querySelectorAll('button,[role=button],a,input[type=button],input[type=checkbox]')].some(b => usable(b) && (PAUSE.test(label(b)) || PAUSE.test(b.closest('label') ? b.closest('label').textContent : '')));
   const shown = el => { if (!el || !el.getBoundingClientRect) return false; const r = el.getBoundingClientRect(); if (r.width * r.height < 48 * 48) return false;
     for (let n = el; n && n.nodeType === 1; n = n.parentElement) { const s = getComputedStyle(n); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) return false; } return true; };
   const name = el => { const t = label(el).slice(0, 30); return t || (el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : '')); };
   const moving = []; const seen = new Set();
   for (const a of (document.getAnimations ? document.getAnimations() : [])) {
     if (a.playState !== 'running' || !a.effect) continue;
-    const tm = a.effect.getComputedTiming(); if (!(tm.endTime === Infinity || tm.endTime > 5000)) continue;
+    // 지연 시간은 빼고 실제로 움직이는 길이(activeDuration)로, 지금 움직이는 중(active)인 것만
+    const tm = a.effect.getComputedTiming(); if (!(tm.activeDuration === Infinity || tm.activeDuration > 5000)) continue;
+    if (tm.localTime === null || tm.localTime < tm.delay || tm.localTime >= tm.delay + tm.activeDuration) continue;
     let keys = []; try { keys = a.effect.getKeyframes().flatMap(k => Object.keys(k)).filter(k => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)); } catch (e) {}
     if (!keys.some(k => MOVE.test(k))) continue; // 색·투명도만 바뀌는 것은 움직임이 아님
     const tg = a.effect.target; const el = tg && (tg.nodeType === 1 ? tg : tg.element);

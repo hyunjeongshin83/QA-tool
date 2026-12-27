@@ -88,5 +88,6 @@ test('CSP 품질: 스크립트를 실제로 막는지', () => {
   assert.ok(cspQuality("img-src *").some(x => x.msg.includes('script-src')));
   // 헤더와 meta 둘 다 있으면 하나라도 막으면 막힘
   assert.equal(cspQuality(["script-src 'self' 'unsafe-inline'", "script-src 'self'; object-src 'none'; base-uri 'self'"]).length, 0);
+  assert.equal(cspQuality(["script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none', script-src 'none'"]).length, 0);
   assert.ok(cspQuality("script-src 'self' 'unsafe-eval'; object-src 'none'; base-uri 'self'").some(x => x.msg.includes('unsafe-eval')));
 });
