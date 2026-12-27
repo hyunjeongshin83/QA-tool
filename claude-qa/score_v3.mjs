@@ -8,9 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { RISKY, inpFromEntries, pageCollectTargets, pageFocusCheck, focusRules, pageReflowCheck, SPACING_CSS, pageClipScan, newlyClipped, layoutRules, pageMotionScan, motionRules, pageAuthCheck, authRules } from './lib/interact.mjs';
+import { RISKY, inpFromEntries, pageCollectTargets, pageFocusCheck, focusRules, pageReflowCheck, SPACING_CSS, pageClipScan, newlyClipped, layoutRules, pageMotionScan, motionRules, pageAuthCheck, authRules, pageLoginOpeners } from './lib/interact.mjs';
 
-export const RUBRIC = 'v3.5'; // v3.1: 한글 글꼴(Noto CJK)·성능 세 번 잰 가운데 값. v3.2: 단추를 눌러 INP 재기 + Tab 초점 가림·보임(WCAG 2.2). v3.3: 320px 리플로(1.4.10)·글자 간격(1.4.12). v3.4: 움직임 줄이기에서도 도는 움직임(2.2.2). v3.5: 비밀번호 칸 붙여넣기·자동 채움(3.3.8)
+export const RUBRIC = 'v3.6'; // v3.1: 한글 글꼴(Noto CJK)·성능 세 번 잰 가운데 값. v3.2: 단추를 눌러 INP 재기 + Tab 초점 가림·보임(WCAG 2.2). v3.3: 320px 리플로(1.4.10)·글자 간격(1.4.12). v3.4: 움직임 줄이기에서도 도는 움직임(2.2.2). v3.5: 비밀번호 칸 붙여넣기·자동 채움(3.3.8). v3.6: 단추로 여는 로그인 창까지
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -241,7 +241,18 @@ async function runMotion(browser, url) {
     await page.goto(mapUrl(url), { waitUntil: 'networkidle2', timeout: 45000 });
     await new Promise(r => setTimeout(r, 6000));
     const scan = await page.evaluate(pageMotionScan);
-    const auth = await page.evaluate(pageAuthCheck); // 같은 쪽에서 비밀번호 칸 붙여넣기·자동 채움(3.3.8)
+    let auth = await page.evaluate(pageAuthCheck); // 같은 쪽에서 비밀번호 칸 붙여넣기·자동 채움(3.3.8)
+    // v3.6: 단추로 여는 로그인 창도 연다. 다른 쪽으로 넘어가는 이동과 GET 이 아닌 요청은 막는다(아무것도 보내지 않음).
+    const openers = await page.evaluate(pageLoginOpeners);
+    if (openers.length) {
+      await page.setRequestInterception(true);
+      page.on('request', rq => { if (rq.method() !== 'GET' || (rq.isNavigationRequest() && rq.frame() === page.mainFrame())) rq.abort().catch(() => {}); else rq.continue().catch(() => {}); });
+      for (const label of openers) {
+        await page.evaluate(l => { const b = [...document.querySelectorAll('button,[role=button]')].find(x => (x.getAttribute('aria-label') || x.textContent || '').replace(/\s+/g, ' ').trim() === l); if (b) b.click(); }, label);
+        await new Promise(r => setTimeout(r, 800));
+        for (const m of await page.evaluate(pageAuthCheck)) if (!auth.some(a => a.name === m.name)) auth.push({ ...m, name: m.name + '·' + label.slice(0, 10) });
+      }
+    }
     return { scan, auth, rules: [...motionRules(scan), ...authRules(auth)] };
   } catch (e) { return null; } finally { await page.close(); }
 }
@@ -289,7 +300,7 @@ async function main() {
 
   const now = new Date().toISOString();
   const order = ['a11y', 'ux', 'perf', 'security', 'network', 'storage', 'maintenance'];
-  let md = `# 통합 100점 기준 ${RUBRIC} · ${now.slice(0, 16)}Z\n\n기준과 근거: \`claude-qa/SCORE-V3.md\`. 성능은 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 세 번 잰 가운데 값이에요(실험실 값). v3.1부터 한글 글꼴을 깐 점검 컴퓨터에서 재요. v3.2부터 단추를 실제로 눌러 INP 를 재고 Tab 으로 초점을 보며, v3.3부터 320px 리플로·글자 간격, v3.4부터 움직임 줄이기 설정에서도 멈추지 않는 움직임(2.2.2), v3.5부터 비밀번호 칸 붙여넣기·자동 채움(3.3.8)도 봐서 앞 판보다 엄격해요.\n\n`;
+  let md = `# 통합 100점 기준 ${RUBRIC} · ${now.slice(0, 16)}Z\n\n기준과 근거: \`claude-qa/SCORE-V3.md\`. 성능은 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 세 번 잰 가운데 값이에요(실험실 값). v3.1부터 한글 글꼴을 깐 점검 컴퓨터에서 재요. v3.2부터 단추를 실제로 눌러 INP 를 재고 Tab 으로 초점을 보며, v3.3부터 320px 리플로·글자 간격, v3.4부터 움직임 줄이기 설정에서도 멈추지 않는 움직임(2.2.2), v3.5부터 비밀번호 칸 붙여넣기·자동 채움(3.3.8)(v3.6부터 단추로 여는 로그인 창까지)도 봐서 앞 판보다 엄격해요.\n\n`;
   md += `| 화면 | 총점/100 | ${order.map(k => `${AREA_KO[k]}/${CAP[k]}`).join(' | ')} | LCP | CLS | TBT | INP |\n|---|---|${order.map(() => '---').join('|')}|---|---|---|---|\n`;
   for (const r of results) md += `| ${r.id} ${r.app} | **${r.total}**${r.unmeasured?.length ? '(환산)' : ''} | ${order.map(k => r.parts[k] ?? '못 잼').join(' | ')} | ${r.vitals?.lcp ? (r.vitals.lcp / 1000).toFixed(1) + '초' : '—'} | ${r.vitals?.cls != null ? r.vitals.cls.toFixed(2) : '—'} | ${r.vitals?.tbt != null ? Math.round(r.vitals.tbt) + 'ms' : '—'} | ${r.vitals?.inp != null ? Math.round(r.vitals.inp) + 'ms' : '—'} |\n`;
   md += '\n## 감점 이유(큰 것부터)\n';
