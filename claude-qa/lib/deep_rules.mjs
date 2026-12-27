@@ -130,15 +130,19 @@ export function cspQuality(policies) {
 export function getFormFindings(html) {
   const out = [];
   const forms = String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<script\b[\s\S]*?<\/script>/gi, '').matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi);
-  const attr = (a, n) => { const m = a.match(new RegExp('\\b' + n + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i')); return m ? (m[2] ?? m[3] ?? m[4] ?? '') : null; };
-  for (const [, fa, body] of forms) {
+  // 속성 이름은 앞이 공백·시작일 때만(data-method 같은 이름의 꼬리를 잡지 않게)
+  const attr = (a, n) => { const m = (' ' + a).match(new RegExp('[\\s/]' + n + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i')); return m ? (m[2] ?? m[3] ?? m[4] ?? '') : null; };
+  const has = (a, n) => new RegExp('(^|[\\s/])' + n + '(\\s*=|[\\s/>]|$)', 'i').test(' ' + a);
+  for (const [, fa, body0] of forms) {
+    // disabled fieldset 안의 칸은 보내지지 않음(legend 안은 예외지만 단순하게 통째로 뺌)
+    const body = body0.replace(/<fieldset\b([^>]*)>[\s\S]*?<\/fieldset>/gi, (m, a) => has(a, 'disabled') ? '' : m);
     const method = (attr(fa, 'method') || 'get').toLowerCase();
     const action = (attr(fa, 'action') || '').trim();
     if (method !== 'get' || !action || action === '#' || /^javascript:/i.test(action)) continue;
     const fields = [];
     for (const [, ia] of body.matchAll(/<input\b([^>]*)>/gi)) {
       const type = (attr(ia, 'type') || 'text').toLowerCase(); const nm = (attr(ia, 'name') || '') + ' ' + (attr(ia, 'id') || '') + ' ' + (attr(ia, 'autocomplete') || '');
-      if (!attr(ia, 'name')) continue; // 이름 없는 칸은 보내지지 않음
+      if (!attr(ia, 'name') || has(ia, 'disabled')) continue; // 이름 없는 칸·disabled 칸은 보내지지 않음
       if (['password', 'email', 'tel'].includes(type) || /pass|pwd|e-?mail|phone|mobile|\btel\b|ssn|card|cc-|주민|전화|휴대/i.test(nm)) fields.push(attr(ia, 'name'));
     }
     if (fields.length) out.push({ action, fields });

@@ -99,5 +99,9 @@ test('GET 양식에 민감한 칸(CWE-598)', () => {
   assert.deepEqual(getFormFindings('<form action="/search"><input name="q"></form>'), [], '검색어는 민감하지 않음');
   assert.deepEqual(getFormFindings('<form action="/s" method="GET"><input type="tel" name="p"></form>').length, 1);
   assert.deepEqual(getFormFindings('<form action="/s"><input type="email"></form>'), [], '이름 없는 칸은 안 보내짐');
+  assert.equal(getFormFindings('<form action="/login" data-method="post"><input type="password" name="pw"></form>').length, 1, 'data-method 는 method 가 아님');
+  assert.deepEqual(getFormFindings('<form action="/x"><input type="password" data-name="pw"></form>'), [], 'data-name 은 name 이 아님');
+  assert.deepEqual(getFormFindings('<form action="/x"><input type="password" name="pw" disabled></form>'), [], 'disabled 칸은 안 보내짐');
+  assert.deepEqual(getFormFindings('<form action="/x"><fieldset disabled><input type="email" name="e"></fieldset></form>'), [], 'disabled fieldset 안도');
   assert.deepEqual(getFormFindings('<script>"<form action=/x><input type=password name=a></form>"</script>'), [], '스크립트 속 글자는 양식이 아님');
 });

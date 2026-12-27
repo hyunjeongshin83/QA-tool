@@ -180,6 +180,8 @@ export function pageAuthCheck() {
   const out = [];
   for (const el of document.querySelectorAll('input[type=password]')) {
     const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+    let hidden = false; for (let n = el; n && n.nodeType === 1; n = n.parentElement) { const st = getComputedStyle(n); if (st.visibility === 'hidden' || st.display === 'none' || +st.opacity === 0) { hidden = true; break; } }
+    if (hidden) continue; // 지금 보이지 않는 칸(닫힌 로그인 창 등)은 보지 않음
     const ac = (el.getAttribute('autocomplete') || (el.form && el.form.getAttribute('autocomplete')) || '').trim().toLowerCase();
     let pasteBlocked = false;
     try { const dt = new DataTransfer(); dt.setData('text/plain', 'x'); const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); el.dispatchEvent(ev); pasteBlocked = ev.defaultPrevented; } catch (e) {}
