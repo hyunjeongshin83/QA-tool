@@ -173,3 +173,23 @@ export function motionRules(scan) {
   if (!scan || scan.hasPause || !scan.moving.length) return [];
   return [{ id: 'pause-stop-hide', impact: 'serious', nodes: scan.moving.length, names: scan.moving.slice(0, 3) }];
 }
+
+// ── WCAG 2.2 3.3.8 접근 가능한 인증(AA): 비밀번호 칸에 붙여넣기를 막거나 비밀번호 관리자 자동 채움을 끄면(autocomplete="off") 외워서 치게 만들어 실패.
+// 보이는 비밀번호 칸마다 실제로 붙여넣기 이벤트를 보내 막히는지(preventDefault) 보고, autocomplete="off" 도 센다.
+export function pageAuthCheck() {
+  const out = [];
+  for (const el of document.querySelectorAll('input[type=password]')) {
+    const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+    let hidden = false; for (let n = el; n && n.nodeType === 1; n = n.parentElement) { const st = getComputedStyle(n); if (st.visibility === 'hidden' || st.display === 'none' || +st.opacity === 0) { hidden = true; break; } }
+    if (hidden) continue; // 지금 보이지 않는 칸(닫힌 로그인 창 등)은 보지 않음
+    const ac = (el.getAttribute('autocomplete') || (el.form && el.form.getAttribute('autocomplete')) || '').trim().toLowerCase();
+    let pasteBlocked = false;
+    try { const dt = new DataTransfer(); dt.setData('text/plain', 'x'); const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); el.dispatchEvent(ev); pasteBlocked = ev.defaultPrevented; } catch (e) {}
+    if (ac === 'off' || pasteBlocked) out.push({ name: (el.getAttribute('aria-label') || el.name || el.id || '비밀번호').slice(0, 30), autocompleteOff: ac === 'off', pasteBlocked });
+  }
+  return out;
+}
+export function authRules(list) {
+  if (!list || !list.length) return [];
+  return [{ id: 'accessible-auth', impact: 'serious', nodes: list.length, names: list.slice(0, 3).map(x => x.name + (x.pasteBlocked ? '(붙여넣기 막힘)' : '(자동 채움 끔)')) }];
+}

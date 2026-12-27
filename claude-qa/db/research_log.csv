@@ -22,3 +22,5 @@ date,app,source_url,finding,applies_to,proposal,status
 2026-12-27,공통,https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html,"R21 2.2.2: 저절로·5초 넘게·다른 내용과 함께 움직이면 멈춤 필요, 로딩만 있는 화면은 예외, 쪽 전체 멈춤 단추 하나 권장",모든 사이트,통합 v3.4 접근성 pause-stop-hide,반영
 2026-12-27,공통,https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion,"R22 움직임 줄이기: 운영체제 설정이 켜지면 움직임을 없애거나 바꿈",모든 사이트,통합 v3.4 에서 reduce 를 켠 채로 잼,반영
 2026-12-27,공통,https://web.dev/articles/strict-csp,"R23 Strict CSP: 허용 목록·unsafe-inline 으론 XSS 를 못 막음, 정적 쪽은 해시, object-src none·base-uri",모든 사이트,심화 보안 CSP 품질 5점,반영
+2026-12-27,공통,https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html,"R24 3.3.8: 비밀번호 외우기는 인지 기능 시험, 붙여넣기·관리자 막으면 실패",모든 사이트,통합 v3.5 accessible-auth,반영
+2026-12-27,공통,https://cwe.mitre.org/data/definitions/598.html,"R25 CWE-598: 쿼리의 민감한 값은 기록·Referer 로 샘",모든 사이트,심화 보안 GET 양식 4점,반영

@@ -124,3 +124,28 @@ export function cspQuality(policies) {
   if (!list.some(p => dir(p, 'base-uri') !== null)) out.push({ lose: 1, msg: "CSP 에 base-uri 가 없어요 — 'self' 나 'none'" });
   return out;
 }
+
+// CWE-598: 민감한 값(비밀번호·이메일·전화 등)을 GET 양식으로 보내면 주소(쿼리)에 실려 방문 기록·서버 기록·Referer 로 샌다.
+// method 가 없거나 get 이고 action 이 실제 주소인 양식 안에 민감한 칸이 있으면 센다(JS 로만 처리하는 action 없는 양식은 뺌).
+export function getFormFindings(html) {
+  const out = [];
+  const forms = String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<script\b[\s\S]*?<\/script>/gi, '').matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi);
+  // 속성 이름은 앞이 공백·시작일 때만(data-method 같은 이름의 꼬리를 잡지 않게)
+  const attr = (a, n) => { const m = (' ' + a).match(new RegExp('[\\s/]' + n + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i')); return m ? (m[2] ?? m[3] ?? m[4] ?? '') : null; };
+  const has = (a, n) => new RegExp('(^|[\\s/])' + n + '(\\s*=|[\\s/>]|$)', 'i').test(' ' + a);
+  for (const [, fa, body0] of forms) {
+    // disabled fieldset 안의 칸은 보내지지 않음(legend 안은 예외지만 단순하게 통째로 뺌)
+    const body = body0.replace(/<fieldset\b([^>]*)>[\s\S]*?<\/fieldset>/gi, (m, a) => has(a, 'disabled') ? '' : m);
+    const method = (attr(fa, 'method') || 'get').toLowerCase();
+    const action = (attr(fa, 'action') || '').trim();
+    if (method !== 'get' || !action || action === '#' || /^javascript:/i.test(action)) continue;
+    const fields = [];
+    for (const [, ia] of body.matchAll(/<input\b([^>]*)>/gi)) {
+      const type = (attr(ia, 'type') || 'text').toLowerCase(); const nm = (attr(ia, 'name') || '') + ' ' + (attr(ia, 'id') || '') + ' ' + (attr(ia, 'autocomplete') || '');
+      if (!attr(ia, 'name') || has(ia, 'disabled')) continue; // 이름 없는 칸·disabled 칸은 보내지지 않음
+      if (['password', 'email', 'tel'].includes(type) || /pass|pwd|e-?mail|phone|mobile|\btel\b|ssn|card|cc-|주민|전화|휴대/i.test(nm)) fields.push(attr(ia, 'name'));
+    }
+    if (fields.length) out.push({ action, fields });
+  }
+  return out;
+}

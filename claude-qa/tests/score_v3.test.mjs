@@ -79,7 +79,7 @@ test('누르면 안 되는 단추는 누르지 않음', () => {
   for (const t of ['전체메뉴', 'EN', '탭 목록 펼치기', '다음', 'FAQ 열기']) assert.equal(safeLabel(t), true, t);
 });
 
-import { newlyClipped, layoutRules, motionRules } from '../lib/interact.mjs';
+import { newlyClipped, layoutRules, motionRules, authRules } from '../lib/interact.mjs';
 test('v3.3 글자 간격: 넓힌 뒤 새로 잘린 것만', () => {
   assert.deepEqual(newlyClipped({ a: '원래 잘림' }, { a: '원래 잘림', b: '새로 잘림' }), ['새로 잘림']);
   assert.deepEqual(newlyClipped({}, {}), []);
@@ -98,4 +98,10 @@ test('v3.4 움직임: 멈춤 단추가 없을 때만 감점', () => {
   assert.equal(motionRules({ hasPause: true, moving: ['배너'] }).length, 0);
   const r = motionRules({ hasPause: false, moving: ['배너', '띠 글', 'video'] });
   assert.equal(r[0].id, 'pause-stop-hide'); assert.equal(r[0].nodes, 3); assert.equal(r[0].impact, 'serious');
+});
+
+test('v3.5 접근 가능한 인증: 붙여넣기 막힘·자동 채움 끔', () => {
+  assert.equal(authRules([]).length, 0); assert.equal(authRules(null).length, 0);
+  const r = authRules([{ name: '비밀번호', pasteBlocked: true, autocompleteOff: false }]);
+  assert.equal(r[0].id, 'accessible-auth'); assert.match(r[0].names[0], /붙여넣기 막힘/);
 });
