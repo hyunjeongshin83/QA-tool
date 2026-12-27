@@ -31,3 +31,5 @@ C29,심화: 보안(40),"HTTPS · CSP(헤더나 meta) · 리퍼러 정책과 그 
 C30,심화: 네트워크(30),"첫 응답 800ms 이하 · HTML 200KB 이하 · 압축 · 같은 사이트 JS·CSS 500KB 이하 · 캐시 표시 · 열리지 않는 파일 0",auto,30점,DEEP-SCAN.md · web.dev TTFB
 C31,심화: 데이터 저장소(15),"브라우저로 나가는 비밀값 후보 0(종류만 기록) · 브라우저 저장소에 개인정보 이름 0 · 쿠키 Secure·SameSite·HttpOnly·이름 규칙 · 공개용 키와 RLS 는 참고",auto,15점,DEEP-SCAN.md
 C32,심화: 유지보수(15),"DOCTYPE · html lang · meta viewport · 밖 파일 판 고정 · 쪽 안 스크립트 150KB 이하",auto,15점,DEEP-SCAN.md
+C33,통합: 접근성(움직임),"움직임 줄이기에서도 5초 넘게 도는 위치·크기 움직임 0, 있으면 멈춤 단추(WCAG 2.2.2 근사)",auto,심각 3,SCORE-V3.md · https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html
+C34,심화: 보안(CSP 품질),"script-src 있음 · 해시·nonce 없는 unsafe-inline 없음 · unsafe-eval 없음 · object-src none · base-uri",auto,5점,DEEP-SCAN.md · https://web.dev/articles/strict-csp

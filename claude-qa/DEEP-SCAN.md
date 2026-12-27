@@ -13,7 +13,7 @@ GET 요청만 보내고, 쪽마다 같은 사이트 파일은 최대 30개만 �
 
 | 영역 | 점수 | 보는 것 | 감점 |
 |---|---|---|---|
-| 보안 | 40 | HTTPS 10 · 콘텐츠 보안 정책(CSP, 헤더나 `<meta http-equiv>`) 6 · 리퍼러 정책 3(없음 3, `unsafe-url` 3, `no-referrer-when-downgrade` 2, 모르는 값 1) · HSTS 3(없음·max-age 없음·0 은 3, 1년 미만 2) · 혼합 콘텐츠 6(브라우저가 막는 것: script·link·iframe·object·srcset·글꼴·숫자 IP 그림·fetch 하나에 2, https 로 바꿔 주는 것: img·audio·video·CSS 그림 하나에 1, CSP `upgrade-insecure-requests` 가 있으면 0) · http 로 보내는 양식 3 · 밖 스크립트 무결성(SRI) 6 · 새 창 링크 `rel="noopener"` 3 | 항목마다 위 점수까지 |
+| 보안 | 40 | HTTPS 10 · 콘텐츠 보안 정책(CSP, 헤더나 `<meta http-equiv>`) 6 · 리퍼러 정책 3(없음 3, `unsafe-url` 3, `no-referrer-when-downgrade` 2, 모르는 값 1) · HSTS 3(없음·max-age 없음·0 은 3, 1년 미만 2) · 혼합 콘텐츠 6(브라우저가 막는 것: script·link·iframe·object·srcset·글꼴·숫자 IP 그림·fetch 하나에 2, https 로 바꿔 주는 것: img·audio·video·CSS 그림 하나에 1, CSP `upgrade-insecure-requests` 가 있으면 0) · http 로 보내는 양식 3 · 밖 스크립트 무결성(SRI) 6 · 새 창 링크 `rel="noopener"` 3 · CSP 품질(12/27 더함) 5: script-src(또는 default-src) 없음 2, 해시·nonce 없이 `'unsafe-inline'` 2, `'unsafe-eval'` 1, `object-src 'none'` 없음 1, `base-uri` 없음 1. 헤더와 meta 가 둘 다 있으면 하나라도 막으면 막힌 것으로 봄 | 항목마다 위 점수까지(영역 합은 40을 넘지 않음) |
 | 네트워크 | 30 | 첫 응답 800ms 이하 8 · HTML 200KB 이하 5 · HTML 압축 4 · 같은 사이트 JS·CSS 500KB 이하 5 · 캐시 표시(cache-control·etag) 4 · 열리지 않는 파일 8 | |
 | 데이터 저장소 | 15 | 브라우저로 나가면 안 되는 비밀값 후보(Anthropic·OpenAI·GitHub·Slack·AWS 키, 개인 키, Supabase `service_role`) 15 · 브라우저 저장소에 개인정보로 보이는 이름의 값 6 · 쿠키 4(Secure·SameSite 빠짐 2, `SameSite=None` 인데 Secure 없음 2, 로그인 쿠키로 보이는 이름에 HttpOnly 없음 2, `__Host-`·`__Secure-` 이름 규칙 어김 1) | 비밀값 후보는 한 개라도 −15 |
 | 유지보수 | 15 | `<!DOCTYPE html>` 2 · `<html lang>` 2 · meta viewport 3 · 판이 고정 안 된 밖 파일(@latest 등) 6 · 쪽 안 스크립트 150KB 넘음 2 | |
@@ -31,6 +31,7 @@ GET 요청만 보내고, 쪽마다 같은 사이트 파일은 최대 30개만 �
 ## 근거 (2026-12-25 에 읽은 쪽)
 
 - web.dev, Time to First Byte — "most sites should strive to have a TTFB of 0.8 seconds or less": https://web.dev/articles/ttfb
+- web.dev, Mitigate XSS with a strict CSP — 주소 허용 목록은 우회되기 쉽고, nonce·해시로 믿을 스크립트를 정하며 `object-src 'none'`·`base-uri 'none'` 을 함께 둠. 정적 쪽은 해시 방식: https://web.dev/articles/strict-csp
 - MDN, Subresource Integrity — 밖(CDN) 파일이 바뀌거나 바꿔치기되는 것을 `integrity` 해시로 막음: https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity
 - MDN, CSP frame-ancestors — 이 지시어는 `<meta>` 로는 안 되고 응답 헤더로만 됨(그래서 `<meta>` CSP 에는 넣지 않음): https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors
 

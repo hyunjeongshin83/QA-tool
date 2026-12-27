@@ -16,7 +16,7 @@
 
 | 영역 | 점수 | 어떻게 재나 |
 |---|---|---|
-| 접근성 | 25 | axe-core 로 WCAG 2.0·2.1·2.2 A·AA 규칙(`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`)을 휴대폰·PC 폭에서 돌려요. 어긴 규칙 하나마다 한 번: 치명 5, 심각 3, 보통 2, 가벼움 1. v3.2 부터 PC 폭에서 Tab 을 최대 40번 눌러 **초점이 모두 가려지는 곳**(WCAG 2.2 2.4.11, `focus-not-obscured`)과 **초점이 와도 모양이 그대로인 곳**(2.4.7, `focus-visible`)도 봐요. v3.3 부터 **320px 폭에서 쪽 전체가 가로로 넘치는지**(1.4.10, `reflow`)와 **글자 간격을 넓혔을 때 새로 잘리는 글**(1.4.12, `text-spacing`)도 봐요. 각각 심각 3 |
+| 접근성 | 25 | axe-core 로 WCAG 2.0·2.1·2.2 A·AA 규칙(`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`)을 휴대폰·PC 폭에서 돌려요. 어긴 규칙 하나마다 한 번: 치명 5, 심각 3, 보통 2, 가벼움 1. v3.2 부터 PC 폭에서 Tab 을 최대 40번 눌러 **초점이 모두 가려지는 곳**(WCAG 2.2 2.4.11, `focus-not-obscured`)과 **초점이 와도 모양이 그대로인 곳**(2.4.7, `focus-visible`)도 봐요. v3.3 부터 **320px 폭에서 쪽 전체가 가로로 넘치는지**(1.4.10, `reflow`)와 **글자 간격을 넓혔을 때 새로 잘리는 글**(1.4.12, `text-spacing`)도 봐요. v3.4 부터 **움직임 줄이기를 켜도 5초 넘게 도는 위치·크기 움직임이 있는데 멈춤 단추가 없는 곳**(2.2.2, `pause-stop-hide`)도 봐요. 각각 심각 3 |
 | 화면 쓰임새 | 15 | 화면 점검 점수(가장 낮은 폭) × 0.15 |
 | 성능 | 20 | 휴대폰 폭·CPU 4배 느리게·느린 4G(왕복 150ms, 1.6Mbps) 가정. LCP 8 · CLS 6 · TBT 6. 좋음 기준 안이면 만점, 1.6배 안이면 절반, 넘으면 0. 못 재면 0. v3.2 부터 위험하지 않은 단추를 최대 5개 실제로 눌러 **INP** 를 재요(Event Timing). 재면 TBT 3 · INP 3(200ms 이하 3, 500ms 이하 1, 넘으면 0), 누를 단추가 없으면 TBT 6 |
 | 보안 | 20 | 심화 점검 보안 40점 × 0.35(14점) + 권장 응답 헤더 6점(nosniff 2 · 틀 넣기 막기 2 · Permissions-Policy 1 · COOP 1) |
@@ -31,9 +31,19 @@
 - OWASP Secure Headers Project, 권장 값 — `X-Content-Type-Options: nosniff`, `X-Frame-Options: deny`, CSP `frame-ancestors 'none'`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`: https://secure-headers-project.owasp.org/best-practices/
 
 - web.dev, Interaction to Next Paint — 클릭·탭·키 입력부터 다음 화면이 그려질 때까지. 좋음 200ms 이하, 개선 필요 500ms 이하. 상호작용 50번마다 가장 큰 것 하나는 뺌. 실험실에서도 잴 수 있지만 「무엇을 눌렀는지」에 따라 값이 달라짐. Event Timing 은 기본 104ms 미만을 안 알려 줘서 `durationThreshold: 16` 으로 낮춤: https://web.dev/articles/inp
+- W3C, Understanding 2.2.2 Pause, Stop, Hide — 저절로 시작해 5초 넘게 움직이고 다른 내용과 함께 보이면 멈추기·정지·숨기기가 있어야 함. 초점이 있을 때만 멈추는 것은 안 됨, 로딩 표시만 있는 화면은 예외: https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html
+- MDN, prefers-reduced-motion — 운영체제 「움직임 줄이기」(Windows 애니메이션 효과·macOS 동작 줄이기·Android 애니메이션 삭제)가 켜지면 움직임을 없애거나 줄이거나 바꾸라고 함: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
 - W3C, Understanding 1.4.10 Reflow — 세로로 읽는 내용은 폭 320 CSS px(1280px 를 400% 확대한 것)에서 두 방향 스크롤 없이 읽혀야 함. 표(칸 하나하나는 아님)·지도·그림·동영상·게임·도구 막대처럼 2차원 배치가 뜻에 필요한 부분은 예외, 그 옆의 제목·검색칸은 예외 아님: https://www.w3.org/WAI/WCAG22/Understanding/reflow.html
 - W3C, Understanding 1.4.12 Text Spacing — 줄 높이 1.5배, 문단 뒤 2배, 자간 0.12배, 어간 0.16배로 바꿔도 내용·기능이 사라지면 안 됨(고정 상자에 잘림, 겹침, 펼칠 길 없는 말줄임): https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html
 - W3C, Understanding 2.4.11 Focus Not Obscured (Minimum) — 초점이 간 것이 작성자가 만든 것(고정 머리말·쿠키 띠 등)에 **모두** 가리면 실패, 일부만 가리면 통과(모두 안 가리는 것은 AAA 2.4.12). 고치는 법: `scroll-padding`(C43): https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html
+
+## v3.3 → v3.4 (12/27 오후)
+
+움직임 검사를 더해 **v3.3 보다 엄격해요.**
+- 운영체제의 「움직임 줄이기」(`prefers-reduced-motion: reduce`)를 켠 채로 PC 폭에서 쪽을 열고 6초 기다린 뒤, 아직 도는 애니메이션 중 끝없이 또는 5초 넘게 도는 것을 셉니다. 위치·크기가 바뀌는 것(transform·left·top·margin·width·height·background-position 등)만 세고, 색·투명도만 바뀌는 것은 빼요. 48×48px 보다 작은 것(작은 로딩 표시)과 안 보이는 것도 빼요. 조작 단추 없이 저절로 도는 동영상·`<marquee>` 도 셉니다.
+- 쪽 어디에 「멈춤·일시정지·정지·pause·stop」 단추가 있으면 감점하지 않아요(W3C 는 쪽 전체를 멈추는 단추 하나를 권함).
+- 한계: 스크립트가 직접 위치를 바꾸는 움직임(setInterval 로 옮기는 슬라이드)은 못 봐요. 움직임 줄이기를 지키는 쪽은 통과하므로 2.2.2 의 근사예요.
+- 일부러 틀린 시험 쪽(끝없이 옆으로 미는 띠)은 잡고, 멈춤 단추가 있는 쪽·움직임 줄이기에서 멈추는 쪽·투명도만 바뀌는 깜빡임·30px 로딩 표시는 안 잡는 것을 확인했어요.
 
 ## v3.2 → v3.3 (12/27)
 

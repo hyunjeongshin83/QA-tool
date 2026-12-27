@@ -102,3 +102,25 @@ export function pinned(u) {
   if (/(cdn\.jsdelivr\.net|unpkg\.com|esm\.sh|cdnjs\.cloudflare\.com)/i.test(u)) return /@v?\d|\/v?\d+\.\d+/.test(u);
   return true;
 }
+
+// CSP 품질(web.dev Strict CSP): 있는지만이 아니라 스크립트를 실제로 막는지 본다.
+// 여러 정책(헤더+meta)이 있으면 모두 지켜야 하므로, 항목마다 가장 엄격한 쪽으로 본다(하나라도 막으면 막힘).
+export function cspQuality(policies) {
+  // 헤더가 여러 개면 Headers.get() 이 쉼표로 이어 붙이므로 쉼표로 다시 나눈다(CSP 값 안에는 쉼표가 없음)
+  const list = (Array.isArray(policies) ? policies : [policies]).flatMap(p => (p || '').split(',')).filter(p => p && p.trim());
+  if (!list.length) return [];
+  const dir = (p, n) => { const d = p.split(';').map(x => x.trim()).find(x => x.toLowerCase().startsWith(n + ' ') || x.toLowerCase() === n); return d === undefined ? null : d.slice(n.length).trim().toLowerCase(); };
+  const out = [];
+  const scripts = list.map(p => dir(p, 'script-src') ?? dir(p, 'default-src'));
+  if (scripts.every(s => s === null)) out.push({ lose: 2, msg: 'CSP 에 script-src(또는 default-src)가 없어 스크립트를 막지 못해요' });
+  else {
+    const weak = s => s !== null && /'unsafe-inline'/.test(s) && !/'(nonce|sha256|sha384|sha512)-/.test(s);
+    const known = scripts.filter(s => s !== null);
+    if (known.every(weak)) out.push({ lose: 2, msg: "CSP script-src 가 'unsafe-inline' 을 허용해요 — 쪽 안 스크립트는 해시('sha256-…')로" });
+    if (known.every(s => /'unsafe-eval'/.test(s))) out.push({ lose: 1, msg: "CSP script-src 가 'unsafe-eval' 을 허용해요" });
+  }
+  const objOk = list.some(p => { const o = dir(p, 'object-src') ?? dir(p, 'default-src'); return o !== null && /^'none'$/.test(o); });
+  if (!objOk) out.push({ lose: 1, msg: "CSP 에 object-src 'none' 이 없어요" });
+  if (!list.some(p => dir(p, 'base-uri') !== null)) out.push({ lose: 1, msg: "CSP 에 base-uri 가 없어요 — 'self' 나 'none'" });
+  return out;
+}

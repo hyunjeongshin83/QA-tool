@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites } from '../lib/deep_rules.mjs';
+import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality } from '../lib/deep_rules.mjs';
 
 test('리퍼러: 값 읽기와 판정', () => {
   assert.equal(metaContent('<head><meta name="referrer" content="unsafe-url"></head>', 'referrer'), 'unsafe-url');
@@ -77,4 +77,17 @@ test('밖 파일 판 고정', () => {
   assert.equal(pinned('https://cdn.jsdelivr.net/npm/react@latest/umd/react.js'), false);
   assert.equal(pinned('https://unpkg.com/react/umd/react.production.min.js'), false);
   assert.equal(pinned('https://cdn.jsdelivr.net/gh/user/repo/dist/a.js'), false);
+});
+
+test('CSP 품질: 스크립트를 실제로 막는지', () => {
+  assert.deepEqual(cspQuality(['', '']), []);
+  const loose = cspQuality("default-src 'self'; script-src 'self' 'unsafe-inline'").map(x => x.msg);
+  assert.ok(loose.some(m => m.includes('unsafe-inline'))); assert.ok(loose.some(m => m.includes('object-src'))); assert.ok(loose.some(m => m.includes('base-uri')));
+  assert.deepEqual(cspQuality("script-src 'sha256-abc' 'unsafe-inline' 'strict-dynamic'; object-src 'none'; base-uri 'none'"), []);
+  assert.equal(cspQuality("default-src 'none'; script-src 'self'; base-uri 'self'").length, 0);
+  assert.ok(cspQuality("img-src *").some(x => x.msg.includes('script-src')));
+  // 헤더와 meta 둘 다 있으면 하나라도 막으면 막힘
+  assert.equal(cspQuality(["script-src 'self' 'unsafe-inline'", "script-src 'self'; object-src 'none'; base-uri 'self'"]).length, 0);
+  assert.equal(cspQuality(["script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none', script-src 'none'"]).length, 0);
+  assert.ok(cspQuality("script-src 'self' 'unsafe-eval'; object-src 'none'; base-uri 'self'").some(x => x.msg.includes('unsafe-eval')));
 });

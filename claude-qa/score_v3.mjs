@@ -8,9 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { RISKY, inpFromEntries, pageCollectTargets, pageFocusCheck, focusRules, pageReflowCheck, SPACING_CSS, pageClipScan, newlyClipped, layoutRules } from './lib/interact.mjs';
+import { RISKY, inpFromEntries, pageCollectTargets, pageFocusCheck, focusRules, pageReflowCheck, SPACING_CSS, pageClipScan, newlyClipped, layoutRules, pageMotionScan, motionRules } from './lib/interact.mjs';
 
-export const RUBRIC = 'v3.3'; // v3.1: 한글 글꼴(Noto CJK)·성능 세 번 잰 가운데 값. v3.2: 단추를 눌러 INP 재기 + Tab 초점 가림·보임(WCAG 2.2). v3.3: 320px 리플로(1.4.10)·글자 간격(1.4.12)
+export const RUBRIC = 'v3.4'; // v3.1: 한글 글꼴(Noto CJK)·성능 세 번 잰 가운데 값. v3.2: 단추를 눌러 INP 재기 + Tab 초점 가림·보임(WCAG 2.2). v3.3: 320px 리플로(1.4.10)·글자 간격(1.4.12). v3.4: 움직임 줄이기에서도 도는 움직임(2.2.2)
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -224,6 +224,19 @@ async function runLayout(browser, url) {
   } catch (e) { return null; } finally { await page.close(); }
 }
 
+// 움직임 줄이기를 켠 채로 열어 6초 뒤에도 도는 위치·크기 움직임(2.2.2)
+async function runMotion(browser, url) {
+  const page = await browser.newPage();
+  try {
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await page.setViewport({ width: 1366, height: 900, deviceScaleFactor: 1 });
+    await page.goto(mapUrl(url), { waitUntil: 'networkidle2', timeout: 45000 });
+    await new Promise(r => setTimeout(r, 6000));
+    const scan = await page.evaluate(pageMotionScan);
+    return { scan, rules: motionRules(scan) };
+  } catch (e) { return null; } finally { await page.close(); }
+}
+
 async function main() {
   const targets = readCsv(path.join(HERE, 'db', 'targets.csv')).filter(t => !ONLY.length || ONLY.includes(t.id));
   const req = createRequire(import.meta.url);
@@ -255,17 +268,19 @@ async function main() {
     if (fr) for (const v of fr.rules) rules[v.id] = v;
     const lr = await runLayout(browser, t.url);
     if (lr) for (const v of lr.rules) rules[v.id] = v;
+    const mr = await runMotion(browser, t.url);
+    if (mr) for (const v of mr.rules) rules[v.id] = v;
     const u = ux[t.id];
     const uxNames = u ? Object.entries(u.counts || {}).filter(([k, v]) => v && NAMES[k]).map(([k, v]) => `${NAMES[k]} ${v}`).join(', ') : '';
     const c = combine({ uxScore: u ? u.score : null, uxNames, axeRules: axeOk ? Object.values(rules) : null, vitals: m.err ? {} : m.vitals, headers: m.headers, deep: deep[t.id] });
-    results.push({ id: t.id, app: t.app, ...c, vitals: m.vitals, err: m.err, focus: fr, layout: lr });
+    results.push({ id: t.id, app: t.app, ...c, vitals: m.vitals, err: m.err, focus: fr, layout: lr, motion: mr });
     process.stdout.write(`${t.id} 통합 ${c.total}점 (LCP ${m.vitals?.lcp ? Math.round(m.vitals.lcp) : '—'}ms CLS ${m.vitals?.cls?.toFixed?.(3) ?? '—'} TBT ${m.vitals?.tbt != null ? Math.round(m.vitals.tbt) : '—'}ms)\n`);
   }
   await browser.close();
 
   const now = new Date().toISOString();
   const order = ['a11y', 'ux', 'perf', 'security', 'network', 'storage', 'maintenance'];
-  let md = `# 통합 100점 기준 ${RUBRIC} · ${now.slice(0, 16)}Z\n\n기준과 근거: \`claude-qa/SCORE-V3.md\`. 성능은 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 세 번 잰 가운데 값이에요(실험실 값). v3.1부터 한글 글꼴을 깐 점검 컴퓨터에서 재요. v3.2부터 단추를 실제로 눌러 INP 를 재고 Tab 으로 초점을 보며, v3.3부터 320px 리플로·글자 간격도 봐서 앞 판보다 엄격해요.\n\n`;
+  let md = `# 통합 100점 기준 ${RUBRIC} · ${now.slice(0, 16)}Z\n\n기준과 근거: \`claude-qa/SCORE-V3.md\`. 성능은 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 세 번 잰 가운데 값이에요(실험실 값). v3.1부터 한글 글꼴을 깐 점검 컴퓨터에서 재요. v3.2부터 단추를 실제로 눌러 INP 를 재고 Tab 으로 초점을 보며, v3.3부터 320px 리플로·글자 간격, v3.4부터 움직임 줄이기 설정에서도 멈추지 않는 움직임(2.2.2)도 봐서 앞 판보다 엄격해요.\n\n`;
   md += `| 화면 | 총점/100 | ${order.map(k => `${AREA_KO[k]}/${CAP[k]}`).join(' | ')} | LCP | CLS | TBT | INP |\n|---|---|${order.map(() => '---').join('|')}|---|---|---|---|\n`;
   for (const r of results) md += `| ${r.id} ${r.app} | **${r.total}** | ${order.map(k => r.parts[k]).join(' | ')} | ${r.vitals?.lcp ? (r.vitals.lcp / 1000).toFixed(1) + '초' : '—'} | ${r.vitals?.cls != null ? r.vitals.cls.toFixed(2) : '—'} | ${r.vitals?.tbt != null ? Math.round(r.vitals.tbt) + 'ms' : '—'} | ${r.vitals?.inp != null ? Math.round(r.vitals.inp) + 'ms' : '—'} |\n`;
   md += '\n## 감점 이유(큰 것부터)\n';

@@ -76,7 +76,7 @@ test('누르면 안 되는 단추는 누르지 않음', () => {
   for (const t of ['전체메뉴', 'EN', '탭 목록 펼치기', '다음', 'FAQ 열기']) assert.equal(safeLabel(t), true, t);
 });
 
-import { newlyClipped, layoutRules } from '../lib/interact.mjs';
+import { newlyClipped, layoutRules, motionRules } from '../lib/interact.mjs';
 test('v3.3 글자 간격: 넓힌 뒤 새로 잘린 것만', () => {
   assert.deepEqual(newlyClipped({ a: '원래 잘림' }, { a: '원래 잘림', b: '새로 잘림' }), ['새로 잘림']);
   assert.deepEqual(newlyClipped({}, {}), []);
@@ -87,4 +87,12 @@ test('v3.3 리플로·글자 간격 → 감점 규칙', () => {
   const r = layoutRules({ pageScroll: true, bad: ['긴 주소'] }, ['카드 제목']);
   assert.deepEqual(r.map(x => x.id), ['reflow', 'text-spacing']);
   assert.equal(a11yScore(r).score, 19);
+});
+
+test('v3.4 움직임: 멈춤 단추가 없을 때만 감점', () => {
+  assert.equal(motionRules(null).length, 0);
+  assert.equal(motionRules({ hasPause: false, moving: [] }).length, 0);
+  assert.equal(motionRules({ hasPause: true, moving: ['배너'] }).length, 0);
+  const r = motionRules({ hasPause: false, moving: ['배너', '띠 글', 'video'] });
+  assert.equal(r[0].id, 'pause-stop-hide'); assert.equal(r[0].nodes, 3); assert.equal(r[0].impact, 'serious');
 });
