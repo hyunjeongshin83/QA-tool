@@ -168,10 +168,15 @@ export function fontDisplayFindings(html, cssTexts = []) {
 }
 
 // 다른 출처 파일의 Cross-Origin-Resource-Policy(MDN): same-origin·same-site 면 브라우저가 이 쪽에서 쓰지 못하게 막는다
-// (콘솔: ERR_BLOCKED_BY_RESPONSE.NotSameOrigin). 대략 사이트 = 주소 끝 두 칸(co.kr 같은 두 칸 끝은 세 칸).
-function siteOf(host) {
-  const p = String(host || '').toLowerCase().split('.').filter(Boolean);
-  const n = p.length >= 3 && /^(co|ac|or|go|ne|re|com|net|org|gov|edu)$/.test(p[p.length - 2]) && p[p.length - 1].length === 2 ? 3 : 2;
+// (콘솔: ERR_BLOCKED_BY_RESPONSE.NotSameOrigin). 사이트는 공개 접미사(Public Suffix List) 기준: 여러 사람이 나눠 쓰는
+// 호스팅(github.io 등)은 그 아래 한 칸까지가 한 사이트. 전체 목록 대신 흔한 것만 둔다.
+const SHARED_SUFFIX = ['github.io', 'gitlab.io', 'netlify.app', 'vercel.app', 'pages.dev', 'web.app', 'firebaseapp.com', 'herokuapp.com', 'onrender.com', 'glitch.me', 'surge.sh', 'blogspot.com',
+  'co.kr', 'or.kr', 'ac.kr', 'go.kr', 'ne.kr', 're.kr', 'pe.kr', 'co.jp', 'ne.jp', 'or.jp', 'ac.jp', 'co.uk', 'org.uk', 'ac.uk', 'com.au', 'com.cn', 'com.br'];
+export function siteOf(host) {
+  const h = String(host || '').toLowerCase().replace(/\.$/, '');
+  const suf = SHARED_SUFFIX.filter(x => h === x || h.endsWith('.' + x)).sort((a, b) => b.length - a.length)[0];
+  const p = h.split('.').filter(Boolean);
+  const n = suf ? suf.split('.').length + 1 : 2;
   return p.slice(-n).join('.');
 }
 export function corpBlocked(corp, pageUrl, assetUrl) {

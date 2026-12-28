@@ -125,5 +125,7 @@ test('다른 출처 파일 CORP 막힘', () => {
   assert.equal(corpBlocked('same-origin', pg, 'https://user.github.io/site/a.css'), false);
   assert.equal(corpBlocked('same-site', 'https://www.medit.co.kr/', 'https://cdn.medit.co.kr/a.js'), false, '같은 사이트');
   assert.equal(corpBlocked('same-site', 'https://www.medit.co.kr/', 'https://cdn.other.co.kr/a.js'), true);
+  assert.equal(corpBlocked('same-site', 'https://alice.github.io/', 'https://bob.github.io/a.js'), true, 'github.io 는 나눠 쓰는 호스팅');
+  assert.equal(corpBlocked('same-site', 'https://alice.github.io/x/', 'https://alice.github.io/a.js'), false);
   assert.equal(corpBlocked(' Same-Origin ', pg, 'https://cdn.example.net/a.css'), true, '대소문자·공백');
 });
