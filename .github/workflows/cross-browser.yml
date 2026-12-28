@@ -5,6 +5,8 @@ on:
     inputs:
       url: { description: '열 주소', required: true, default: 'https://hyunjeongshin83.github.io/npcc-research-hub/' }
       old_chrome: { description: '예전 크롬 판 (예: 120)', required: false, default: '120' }
+      repo: { description: '공개 전 가지를 띄워 볼 저장소 (예: hyunjeongshin83/npcc-research-hub). 비우면 url 을 엶', required: false, default: '' }
+      ref: { description: '그 저장소의 가지', required: false, default: '' }
 permissions: { contents: read }
 jobs:
   run:
@@ -23,4 +25,18 @@ jobs:
             P=$(npx -y @puppeteer/browsers install "chrome@${{ inputs.old_chrome }}" --path "$RUNNER_TEMP/oc" | tail -1 | awk '{print $NF}')
             echo "path=$P" >> "$GITHUB_OUTPUT"
           fi
-      - run: node claude-qa/cross_browser.mjs "${{ inputs.url }}" "${{ steps.old.outputs.path }}"
+      - name: 공개 전 가지 띄우기
+        if: inputs.repo != ''
+        uses: actions/checkout@v4
+        with: { repository: '${{ inputs.repo }}', ref: '${{ inputs.ref }}', path: site, persist-credentials: false }
+      - name: 열 주소 정하기
+        id: target
+        env: { URL_IN: '${{ inputs.url }}', REPO_IN: '${{ inputs.repo }}' }
+        run: |
+          if [ -n "$REPO_IN" ]; then
+            (cd site && nohup python3 -m http.server 8080 >/dev/null 2>&1 &) ; sleep 2
+            echo "url=http://localhost:8080/" >> "$GITHUB_OUTPUT"
+          else
+            echo "url=$URL_IN" >> "$GITHUB_OUTPUT"
+          fi
+      - run: node claude-qa/cross_browser.mjs "${{ steps.target.outputs.url }}" "${{ steps.old.outputs.path }}"
