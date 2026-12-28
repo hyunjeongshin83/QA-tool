@@ -149,3 +149,20 @@ export function getFormFindings(html) {
   }
   return out;
 }
+
+// 글꼴 표시(MDN font-display): 기본값 auto 는 글꼴을 받는 동안 글을 「안 보이게」 둘 수 있다.
+// Google Fonts 주소에 display= 가 없거나, 쪽 안·같은 사이트 CSS 의 @font-face 에 font-display 가 없으면 센다.
+export function fontDisplayFindings(html, cssTexts = []) {
+  const h = String(html || '').replace(/<!--[\s\S]*?-->/g, '');
+  const gf = [...h.matchAll(/<link\b[^>]*href\s*=\s*["']?(https:\/\/fonts\.googleapis\.com\/css2?\?[^"'\s>]+)/gi)].map(m => m[1].replace(/&amp;/g, '&'))
+    .filter(u => !/[?&]display=/.test(u));
+  // CSS 주석은 브라우저가 쓰지 않으니 지우고 본다
+  const styles = [...h.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]).concat(cssTexts).map(c => String(c || '').replace(/\/\*[\s\S]*?\*\//g, ''));
+  let faces = 0, gfImport = 0;
+  for (const css of styles) {
+    for (const [, body] of css.matchAll(/@font-face\s*\{([^}]*)\}/gi)) if (!/font-display\s*:/i.test(body)) faces++;
+    // CSS 안 @import 로 부르는 Google Fonts 도(가져온 CSS 는 따로 받지 않으므로 여기서 봄)
+    for (const [, u] of css.matchAll(/@import\s+(?:url\(\s*)?["']?(https:\/\/fonts\.googleapis\.com\/css2?\?[^"')\s;]+)/gi)) if (!/[?&]display=/.test(u)) gfImport++;
+  }
+  return { googleNoDisplay: gf.length + gfImport, facesNoDisplay: faces };
+}
