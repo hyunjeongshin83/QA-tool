@@ -166,3 +166,19 @@ export function fontDisplayFindings(html, cssTexts = []) {
   }
   return { googleNoDisplay: gf.length + gfImport, facesNoDisplay: faces };
 }
+
+// 다른 출처 파일의 Cross-Origin-Resource-Policy(MDN): same-origin·same-site 면 브라우저가 이 쪽에서 쓰지 못하게 막는다
+// (콘솔: ERR_BLOCKED_BY_RESPONSE.NotSameOrigin). 대략 사이트 = 주소 끝 두 칸(co.kr 같은 두 칸 끝은 세 칸).
+function siteOf(host) {
+  const p = String(host || '').toLowerCase().split('.').filter(Boolean);
+  const n = p.length >= 3 && /^(co|ac|or|go|ne|re|com|net|org|gov|edu)$/.test(p[p.length - 2]) && p[p.length - 1].length === 2 ? 3 : 2;
+  return p.slice(-n).join('.');
+}
+export function corpBlocked(corp, pageUrl, assetUrl) {
+  const v = String(corp || '').trim().toLowerCase();
+  if (!v || v === 'cross-origin') return false;
+  let a, b; try { a = new URL(pageUrl); b = new URL(assetUrl); } catch { return false; }
+  if (v === 'same-origin') return a.origin !== b.origin;
+  if (v === 'same-site') return a.protocol !== b.protocol || siteOf(a.hostname) !== siteOf(b.hostname);
+  return false;
+}
