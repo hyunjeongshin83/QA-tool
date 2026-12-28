@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasHttpEquiv, hasMetaName } from './lib/html_head.mjs';
-import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings } from './lib/deep_rules.mjs';
+import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings } from './lib/deep_rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -136,6 +136,8 @@ async function scan(t) {
   if (jsCss > 500_000) lose('network', Math.min(5, Math.round((jsCss - 500_000) / 250_000) + 1), `같은 사이트 JS·CSS 가 ${Math.round(jsCss / 1024)}KB 예요(권장 500KB 이하)`);
   if (noCache) lose('network', Math.min(4, noCache), `캐시 표시(cache-control·etag)가 없는 파일 ${noCache}개`);
   if (broken.length) lose('network', Math.min(8, broken.length * 2), `열리지 않는 파일 ${broken.length}개: ${broken.slice(0, 3).join(' · ')}`);
+  { const fd = fontDisplayFindings(html, fetched.filter(f => f.kind === 'css').map(f => f.text)); const n = fd.googleNoDisplay + fd.facesNoDisplay;
+    if (n) lose('network', Math.min(2, n), `글꼴을 받는 동안 글이 안 보일 수 있어요 — Google Fonts 주소에 &display=swap, @font-face 에 font-display: swap (${n}곳)`); }
   // 혼합 콘텐츠: 브라우저가 막는 것(스크립트·스타일·iframe·srcset·fetch)은 2점, https 로 바꿔 주는 것(img·audio·video)은 1점
   if (/^https:/i.test(finalUrl)) {
     const csp = (h.get('content-security-policy') || '') + ';' + (httpEquivContent(html, 'Content-Security-Policy') || '');

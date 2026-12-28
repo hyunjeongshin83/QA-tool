@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings } from '../lib/deep_rules.mjs';
+import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings } from '../lib/deep_rules.mjs';
 
 test('리퍼러: 값 읽기와 판정', () => {
   assert.equal(metaContent('<head><meta name="referrer" content="unsafe-url"></head>', 'referrer'), 'unsafe-url');
@@ -104,4 +104,11 @@ test('GET 양식에 민감한 칸(CWE-598)', () => {
   assert.deepEqual(getFormFindings('<form action="/x"><input type="password" name="pw" disabled></form>'), [], 'disabled 칸은 안 보내짐');
   assert.deepEqual(getFormFindings('<form action="/x"><fieldset disabled><input type="email" name="e"></fieldset></form>'), [], 'disabled fieldset 안도');
   assert.deepEqual(getFormFindings('<script>"<form action=/x><input type=password name=a></form>"</script>'), [], '스크립트 속 글자는 양식이 아님');
+});
+
+test('글꼴 표시: display=swap·font-display', () => {
+  assert.deepEqual(fontDisplayFindings('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR&amp;display=swap">'), { googleNoDisplay: 0, facesNoDisplay: 0 });
+  assert.deepEqual(fontDisplayFindings('<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR" rel="stylesheet">'), { googleNoDisplay: 1, facesNoDisplay: 0 });
+  assert.deepEqual(fontDisplayFindings('<style>@font-face{font-family:A;src:url(a.woff2)}</style>', ['@font-face{font-family:B;src:url(b.woff2);font-display:swap}']), { googleNoDisplay: 0, facesNoDisplay: 1 });
+  assert.deepEqual(fontDisplayFindings('<!-- <link href="https://fonts.googleapis.com/css2?family=X"> -->'), { googleNoDisplay: 0, facesNoDisplay: 0 }, '주석은 셈 안 함');
 });

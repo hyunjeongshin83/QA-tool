@@ -149,3 +149,15 @@ export function getFormFindings(html) {
   }
   return out;
 }
+
+// 글꼴 표시(MDN font-display): 기본값 auto 는 글꼴을 받는 동안 글을 「안 보이게」 둘 수 있다.
+// Google Fonts 주소에 display= 가 없거나, 쪽 안·같은 사이트 CSS 의 @font-face 에 font-display 가 없으면 센다.
+export function fontDisplayFindings(html, cssTexts = []) {
+  const h = String(html || '').replace(/<!--[\s\S]*?-->/g, '');
+  const gf = [...h.matchAll(/<link\b[^>]*href\s*=\s*["']?(https:\/\/fonts\.googleapis\.com\/css2?\?[^"'\s>]+)/gi)].map(m => m[1].replace(/&amp;/g, '&'))
+    .filter(u => !/[?&]display=/.test(u));
+  const styles = [...h.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]).concat(cssTexts);
+  let faces = 0;
+  for (const css of styles) for (const [, body] of String(css || '').matchAll(/@font-face\s*\{([^}]*)\}/gi)) if (!/font-display\s*:/i.test(body)) faces++;
+  return { googleNoDisplay: gf.length, facesNoDisplay: faces };
+}
