@@ -38,3 +38,4 @@ C36,심화: 보안(GET 양식),"action 이 있는 GET 양식에 비밀번호·�
 C37,심화: 네트워크(글꼴 표시),"Google Fonts 주소 display= 있음 · @font-face 마다 font-display",auto,2점,DEEP-SCAN.md · https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display
 C38,화면 점검: 콘솔 오류 주소,"「Failed to load resource」 오류에 안 열린 파일 주소를 붙여 적음",auto,진단(점수 같음),run_qa.mjs · lib/console_text.mjs
 C39,심화: 네트워크(다른 출처 CORP),"다른 출처 JS·CSS 응답의 Cross-Origin-Resource-Policy 가 이 쪽을 막지 않음",auto,4점,DEEP-SCAN.md · https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Resource-Policy
+C40,성능 측정 방법,"LCP·CLS·TBT 를 다섯 번 재서 항목마다 가운데 값",auto,측정 방법(배점 같음),SCORE-V3.md · Lighthouse variability.md

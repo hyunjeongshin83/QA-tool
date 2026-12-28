@@ -74,7 +74,7 @@ export function headerScore(h) {
   return { score: 6 - lost.reduce((s, x) => s + x.p, 0), lost };
 }
 
-export const PERF_RUNS = 3;
+export const PERF_RUNS = 5; // Lighthouse variability.md: 5번 잰 가운데 값이 1번보다 두 배 안정적
 export const median = xs => { const a = xs.filter(x => x != null && !Number.isNaN(x)).sort((p, q) => p - q); return a.length ? a[Math.floor((a.length - 1) / 2)] : null; };
 export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: median(vs.map(v => v && v.cls)), tbt: median(vs.map(v => v && v.tbt)), inp: median(vs.map(v => v && v.inp)), pressed: (vs.find(v => v && v.pressed) || {}).pressed || [] });
 
@@ -277,7 +277,7 @@ async function main() {
   const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const results = [];
   for (const t of targets) {
-    // 성능은 세 번 재서 항목마다 가운데 값을 쓴다(한 번 잰 값은 흔들림이 큼)
+    // 성능은 다섯 번 재서 항목마다 가운데 값을 쓴다(한 번 잰 값은 흔들림이 큼)
     const tries = []; for (let k = 0; k < PERF_RUNS; k++) tries.push(await measurePage(browser, t.url));
     const okTries = tries.filter(x => !x.err);
     const m = okTries.length ? { headers: okTries[0].headers, vitals: medianVitals(okTries.map(x => x.vitals)), err: '' } : tries[0];
