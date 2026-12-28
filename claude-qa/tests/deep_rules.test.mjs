@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings } from '../lib/deep_rules.mjs';
+import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked } from '../lib/deep_rules.mjs';
 
 test('리퍼러: 값 읽기와 판정', () => {
   assert.equal(metaContent('<head><meta name="referrer" content="unsafe-url"></head>', 'referrer'), 'unsafe-url');
@@ -115,4 +115,17 @@ test('글꼴 표시: display=swap·font-display', () => {
   assert.deepEqual(fontDisplayFindings('<style>@import url("https://fonts.googleapis.com/css2?family=Roboto");</style>'), { googleNoDisplay: 1, facesNoDisplay: 0 }, 'CSS @import 도 봄');
   assert.deepEqual(fontDisplayFindings('', ["@import 'https://fonts.googleapis.com/css2?family=Roboto&display=swap';"]), { googleNoDisplay: 0, facesNoDisplay: 0 });
   assert.deepEqual(fontDisplayFindings('<!-- <link href="https://fonts.googleapis.com/css2?family=X"> -->'), { googleNoDisplay: 0, facesNoDisplay: 0 }, '주석은 셈 안 함');
+});
+
+test('다른 출처 파일 CORP 막힘', () => {
+  const pg = 'https://user.github.io/site/';
+  assert.equal(corpBlocked('cross-origin', pg, 'https://cdn.example.net/a.css'), false);
+  assert.equal(corpBlocked('', pg, 'https://cdn.example.net/a.css'), false);
+  assert.equal(corpBlocked('same-origin', pg, 'https://cdn.example.net/a.css'), true);
+  assert.equal(corpBlocked('same-origin', pg, 'https://user.github.io/site/a.css'), false);
+  assert.equal(corpBlocked('same-site', 'https://www.medit.co.kr/', 'https://cdn.medit.co.kr/a.js'), false, '같은 사이트');
+  assert.equal(corpBlocked('same-site', 'https://www.medit.co.kr/', 'https://cdn.other.co.kr/a.js'), true);
+  assert.equal(corpBlocked('same-site', 'https://alice.github.io/', 'https://bob.github.io/a.js'), true, 'github.io 는 나눠 쓰는 호스팅');
+  assert.equal(corpBlocked('same-site', 'https://alice.github.io/x/', 'https://alice.github.io/a.js'), false);
+  assert.equal(corpBlocked(' Same-Origin ', pg, 'https://cdn.example.net/a.css'), true, '대소문자·공백');
 });

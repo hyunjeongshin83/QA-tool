@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasHttpEquiv, hasMetaName } from './lib/html_head.mjs';
-import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings } from './lib/deep_rules.mjs';
+import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked } from './lib/deep_rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -136,6 +136,11 @@ async function scan(t) {
   if (jsCss > 500_000) lose('network', Math.min(5, Math.round((jsCss - 500_000) / 250_000) + 1), `같은 사이트 JS·CSS 가 ${Math.round(jsCss / 1024)}KB 예요(권장 500KB 이하)`);
   if (noCache) lose('network', Math.min(4, noCache), `캐시 표시(cache-control·etag)가 없는 파일 ${noCache}개`);
   if (broken.length) lose('network', Math.min(8, broken.length * 2), `열리지 않는 파일 ${broken.length}개: ${broken.slice(0, 3).join(' · ')}`);
+  // 다른 출처 JS·CSS 가 CORP 때문에 막히는지(헤더만 보면 됨, 6개까지)
+  { // crossorigin 표시나 type=module 은 CORS 로 불려 CORP 에 막히지 않으니 뺀다(MDN: CORP 는 no-cors 요청을 막음)
+    const ext = assets.filter(a => !a.same && (a.kind === 'js' || a.kind === 'css') && !/\scrossorigin\b/i.test(a.tag) && !/\stype\s*=\s*["']?module\b/i.test(a.tag)).slice(0, 6); const blocked = [];
+    for (const a of ext) { const r = await get(a.url, { asText: false }); if (r.ok && corpBlocked(r.headers.get('cross-origin-resource-policy'), finalUrl, unmapUrl(r.url || a.url))) blocked.push(new URL(a.url).host + new URL(a.url).pathname.slice(0, 50)); }
+    if (blocked.length) lose('network', Math.min(4, blocked.length * 2), `다른 출처 파일 ${blocked.length}개가 Cross-Origin-Resource-Policy 로 막혀 안 불려요: ${blocked.slice(0, 2).join(' · ')}`); }
   { const fd = fontDisplayFindings(html, fetched.filter(f => f.kind === 'css').map(f => f.text)); const n = fd.googleNoDisplay + fd.facesNoDisplay;
     if (n) lose('network', Math.min(2, n), `글꼴을 받는 동안 글이 안 보일 수 있어요 — Google Fonts 주소에 &display=swap, @font-face 에 font-display: swap (${n}곳)`); }
   // 혼합 콘텐츠: 브라우저가 막는 것(스크립트·스타일·iframe·srcset·fetch)은 2점, https 로 바꿔 주는 것(img·audio·video)은 1점
