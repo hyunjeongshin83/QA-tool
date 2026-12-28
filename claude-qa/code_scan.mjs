@@ -91,7 +91,7 @@ export function scanText(file, txt, { floor = 12 } = {}) {
       if (/^(a|button|input)$/i.test(m[1]) || /<(a|button|input|select|textarea)\b/i.test(inner)) add('aria_hidden_focusable', m.index, m[0]);
     }
     // input_no_label
-    const labelFor = new Set([...txt.matchAll(/<label\b[^>]*\sfor\s*=\s*["']([^"']+)["']/gi)].map(x => x[1]));
+    const labelFor = new Set([...txt.matchAll(/<label\b[^>]*\s(?:for|htmlFor)\s*=\s*["']([^"']+)["']/gi)].map(x => x[1]));
     for (const m of txt.matchAll(/<(input|select|textarea)\b[^>]*>/gi)) {
       const tag = m[0]; if (/type\s*=\s*["'](hidden|submit|button|reset|image)["']/i.test(tag)) continue;
       if (/aria-label(ledby)?\s*=|\stitle\s*=/.test(tag)) continue;

@@ -108,3 +108,10 @@ test('code_scan: 주석·스크립트 안의 <html>·<h4>·JS 로 채우는 단�
   assert.ok(out.includes('<html data-x>'), '스크립트 안의 문장은 그대로여야 함');
   assert.ok(/^<!DOCTYPE html>\n<html lang="ko">/.test(out));
 });
+
+test('input_no_label: React 의 htmlFor 로 이어진 입력칸은 지적하지 않는다(오탐 방지)', () => {
+  const jsx = '<html lang="ko"><body><label htmlFor="a">이름</label>\n<input id="a" type="text" />\n<input id="b" type="text" /></body></html>';
+  const r = scanText('x.html', jsx).filter(x => x.rule === 'input_no_label');
+  assert.equal(r.length, 1, 'htmlFor 가 있는 a 는 통과, 없는 b 만 지적');
+  assert.match(r[0].snippet || r[0].text || JSON.stringify(r[0]), /id="b"/);
+});
