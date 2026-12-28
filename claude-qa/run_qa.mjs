@@ -199,6 +199,8 @@ for (const t of targets) {
     results.push({ id: t.id, app: t.app, url: t.url, viewport: vp, score: Math.max(0, 100 - penalty), counts, detail: Object.fromEntries(keys.map(k => [k, (m[k] || []).slice(0, 6)])) });
     await page.close();
     process.stdout.write(`${t.id} ${vp}px  ${Math.max(0, 100 - penalty)}점\n`);
+    // 보고서는 일부 회차에서만 저장소에 올라가므로, 콘솔 오류는 실행 기록에도 바로 남긴다
+    for (const e of (m.console_errors || []).slice(0, 3)) process.stdout.write(`  콘솔 오류: ${e}\n`);
   }
 }
 await browser.close();
