@@ -26,3 +26,4 @@ date,app,source_url,finding,applies_to,proposal,status
 2026-12-27,공통,https://cwe.mitre.org/data/definitions/598.html,"R25 CWE-598: 쿼리의 민감한 값은 기록·Referer 로 샘",모든 사이트,심화 보안 GET 양식 4점,반영
 2026-12-27,공통,https://web.dev/articles/sign-in-form-best-practices,"R26 로그인 칸 autocomplete: username·current-password·new-password 로 비밀번호 관리자가 채우게",모든 사이트,통합 v3.6 단추로 여는 로그인 창까지 3.3.8,반영
 2026-12-28,공통,https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display,"R27 font-display: 기본 auto 는 글꼴 받는 동안 글이 안 보일 수 있음, swap 은 바로 대체 글꼴",모든 사이트,심화 네트워크 글꼴 표시 2점,반영
+2026-12-28,공통,https://pptr.dev/api/puppeteer.consolemessage.location,"R28 크롬 콘솔의 Failed to load resource 글에는 주소가 없고 ConsoleMessage.location().url 에 있음",모든 사이트,콘솔 오류에 파일 주소 붙임(NPCC 404 원인 찾기),반영
