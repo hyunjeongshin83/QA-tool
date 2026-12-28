@@ -1,0 +1,26 @@
+# 다른 브라우저로 공개 화면 확인 (손으로만 돌림)
+name: cross-browser
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: '열 주소', required: true, default: 'https://hyunjeongshin83.github.io/npcc-research-hub/' }
+      old_chrome: { description: '예전 크롬 판 (예: 120)', required: false, default: '120' }
+permissions: { contents: read }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.49.1
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: 예전 크롬 받기
+        id: old
+        run: |
+          if [ -n "${{ inputs.old_chrome }}" ]; then
+            P=$(npx -y @puppeteer/browsers install "chrome@${{ inputs.old_chrome }}" --path "$RUNNER_TEMP/oc" | tail -1 | awk '{print $NF}')
+            echo "path=$P" >> "$GITHUB_OUTPUT"
+          fi
+      - run: node claude-qa/cross_browser.mjs "${{ inputs.url }}" "${{ steps.old.outputs.path }}"
