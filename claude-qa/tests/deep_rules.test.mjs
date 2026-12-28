@@ -110,5 +110,9 @@ test('글꼴 표시: display=swap·font-display', () => {
   assert.deepEqual(fontDisplayFindings('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR&amp;display=swap">'), { googleNoDisplay: 0, facesNoDisplay: 0 });
   assert.deepEqual(fontDisplayFindings('<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR" rel="stylesheet">'), { googleNoDisplay: 1, facesNoDisplay: 0 });
   assert.deepEqual(fontDisplayFindings('<style>@font-face{font-family:A;src:url(a.woff2)}</style>', ['@font-face{font-family:B;src:url(b.woff2);font-display:swap}']), { googleNoDisplay: 0, facesNoDisplay: 1 });
+  assert.deepEqual(fontDisplayFindings('<style>/* @font-face{font-family:A;src:url(a.woff2)} */</style>'), { googleNoDisplay: 0, facesNoDisplay: 0 }, '주석 속 @font-face 는 안 셈');
+  assert.deepEqual(fontDisplayFindings('', ['@font-face{font-family:A;/* font-display:swap; */src:url(a.woff2)}']), { googleNoDisplay: 0, facesNoDisplay: 1 }, '주석 속 font-display 는 없는 것');
+  assert.deepEqual(fontDisplayFindings('<style>@import url("https://fonts.googleapis.com/css2?family=Roboto");</style>'), { googleNoDisplay: 1, facesNoDisplay: 0 }, 'CSS @import 도 봄');
+  assert.deepEqual(fontDisplayFindings('', ["@import 'https://fonts.googleapis.com/css2?family=Roboto&display=swap';"]), { googleNoDisplay: 0, facesNoDisplay: 0 });
   assert.deepEqual(fontDisplayFindings('<!-- <link href="https://fonts.googleapis.com/css2?family=X"> -->'), { googleNoDisplay: 0, facesNoDisplay: 0 }, '주석은 셈 안 함');
 });
