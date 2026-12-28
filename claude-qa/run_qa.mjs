@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer';
+import { withResourceUrl } from './lib/console_text.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -173,7 +174,7 @@ for (const t of targets) {
     await page.setViewport(VIEW[vp] || { width: vp, height: 900 });
     if (VIEW[vp]?.isMobile) await page.setUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 MedIT-ClaudeQA');
     const consoleErrors = [], failed = [];
-    page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 140)); });
+    page.on('console', m => { if (m.type() === 'error') consoleErrors.push(withResourceUrl(m.text(), m.location()?.url)); });
     page.on('pageerror', e => consoleErrors.push(('pageerror: ' + e.message).slice(0, 140)));
     page.on('requestfailed', r => { const u = r.url(); if (!/\.(mp4|webm)(\?|$)/.test(u)) failed.push(u.slice(0, 100) + ' ' + (r.failure()?.errorText || '')); });
     page.on('response', r => { if (r.status() >= 400 && new URL(r.url()).origin === new URL(mapUrl(t.url)).origin) failed.push(r.status() + ' ' + r.url().slice(0, 100)); });

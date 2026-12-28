@@ -36,3 +36,4 @@ C34,심화: 보안(CSP 품질),"script-src 있음 · 해시·nonce 없는 unsafe
 C35,통합: 접근성(인증),"보이는 비밀번호 칸의 붙여넣기 막힘 0 · autocomplete=off 0 (WCAG 3.3.8)",auto,심각 3,SCORE-V3.md · https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html
 C36,심화: 보안(GET 양식),"action 이 있는 GET 양식에 비밀번호·이메일·전화 칸 0 (CWE-598)",auto,4점,DEEP-SCAN.md · https://cwe.mitre.org/data/definitions/598.html
 C37,심화: 네트워크(글꼴 표시),"Google Fonts 주소 display= 있음 · @font-face 마다 font-display",auto,2점,DEEP-SCAN.md · https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display
+C38,화면 점검: 콘솔 오류 주소,"「Failed to load resource」 오류에 안 열린 파일 주소를 붙여 적음",auto,진단(점수 같음),run_qa.mjs · lib/console_text.mjs
