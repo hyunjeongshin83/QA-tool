@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings } from '../lib/deep_rules.mjs';
+import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings } from '../lib/deep_rules.mjs';
 
 test('리퍼러: 값 읽기와 판정', () => {
   assert.equal(metaContent('<head><meta name="referrer" content="unsafe-url"></head>', 'referrer'), 'unsafe-url');
@@ -143,4 +143,15 @@ test('누르기 동작 속성이 정책에 막힘', () => {
   assert.equal(inlineHandlerFindings('<script src="/app.js" onload="startApp()"></script>', ["script-src 'self'"]).handlers, 1, 'script 여는 태그의 onload');
   assert.equal(inlineHandlerFindings('<button data-example=" onclick=demo">가</button>', ["script-src 'self'"]).handlers, 0, '따옴표 안 글');
   assert.equal(inlineHandlerFindings('<button title="a > b" onclick="startApp()">가</button>', ["script-src 'self'"]).handlers, 1, '따옴표 안 >');
+});
+
+test('다른 사이트 연결 미리 열기', () => {
+  const pg = 'https://a.github.io/site/';
+  const gf = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR&display=swap">';
+  assert.equal(preconnectFindings(gf, pg).length, 1, 'gstatic 미리 열기 없음');
+  assert.equal(preconnectFindings('<link rel="preconnect" href="https://fonts.gstatic.com">' + gf, pg).length, 1, 'crossorigin 없음');
+  assert.deepEqual(preconnectFindings('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' + gf, pg), []);
+  assert.equal(preconnectFindings('<!-- ' + gf + ' -->', pg).length, 0, '주석은 안 셈');
+  assert.equal(preconnectFindings(['a','b','c','d','e'].map(x => `<link rel=preconnect href="https://${x}.example">`).join(''), pg).length, 1, '다섯 곳');
+  assert.equal(preconnectFindings('<link rel="preconnect" href="/">', pg).length, 1, '자기 사이트');
 });

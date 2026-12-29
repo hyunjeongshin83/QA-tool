@@ -40,3 +40,4 @@ C38,화면 점검: 콘솔 오류 주소,"「Failed to load resource」 오류에
 C39,심화: 네트워크(다른 출처 CORP),"다른 출처 JS·CSS 응답의 Cross-Origin-Resource-Policy 가 이 쪽을 막지 않음",auto,4점,DEEP-SCAN.md · https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Resource-Policy
 C40,성능 측정 방법,"LCP·CLS·TBT 를 다섯 번 재서 항목마다 가운데 값",auto,측정 방법(배점 같음),SCORE-V3.md · Lighthouse variability.md
 C41,심화: 유지보수(누르기 동작 속성·정책),"정책이 막는 onclick 같은 속성이 쪽에 없음(template·주석·스크립트 글 제외)",auto,2점,DEEP-SCAN.md · https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src-attr
+C42,심화: 네트워크(미리 열기),"Google Fonts 면 fonts.gstatic.com preconnect+crossorigin, 미리 열기 4곳 이하, 자기 사이트 미리 열기 없음",auto,2점,DEEP-SCAN.md · https://web.dev/articles/preconnect-and-dns-prefetch

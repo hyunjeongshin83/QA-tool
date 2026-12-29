@@ -217,3 +217,26 @@ export function inlineHandlerFindings(html, policies) {
   for (const t of visible.matchAll(TAG)) for (const a of t[1].matchAll(new RegExp(ATTR, 'g'))) if (/^on[a-z]+$/i.test(a[1]) && /=/.test(a[0])) handlers++;
   return { handlers, blocked };
 }
+
+// 다른 사이트 연결 미리 열기(web.dev preconnect-and-dns-prefetch): Google Fonts 글꼴 파일은 fonts.gstatic.com 에서 오므로
+// <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> 이 있어야 DNS·연결·암호화를 미리 끝낸다(글꼴은 crossorigin 없으면 DNS 만).
+// 미리 열기가 너무 많거나(5곳 이상) 자기 사이트를 미리 열면 쓸모없거나 다른 자원을 늦춘다.
+export function preconnectFindings(html, pageUrl) {
+  const h = String(html || '').replace(/<!--[\s\S]*?-->/g, '');
+  const links = [...h.matchAll(/<link\b[^>]*>/gi)].map(m => m[0]);
+  const attr = (t, n) => { const m = t.match(new RegExp('\\s' + n + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i')); return m ? (m[2] ?? m[3] ?? m[4] ?? '') : null; };
+  const rels = t => (attr(t, 'rel') || '').toLowerCase().split(/\s+/);
+  const pre = links.filter(t => rels(t).includes('preconnect'));
+  const origin = u => { try { return new URL(u, pageUrl).origin; } catch { return ''; } };
+  const out = [];
+  const usesGF = links.some(t => rels(t).includes('stylesheet') && /^https:\/\/fonts\.googleapis\.com\//i.test(attr(t, 'href') || '')) || /@import\s+(?:url\(\s*)?["']?https:\/\/fonts\.googleapis\.com\//i.test(h);
+  if (usesGF) {
+    const g = pre.filter(t => origin(attr(t, 'href') || '') === 'https://fonts.gstatic.com');
+    if (!g.length) out.push('Google Fonts 를 쓰는데 fonts.gstatic.com 미리 열기가 없어요 — <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>');
+    else if (!g.some(t => /\scrossorigin\b/i.test(t))) out.push('fonts.gstatic.com 미리 열기에 crossorigin 이 없어 DNS 만 미리 해요');
+  }
+  if (pre.length >= 5) out.push(`미리 열기(preconnect)가 ${pre.length}곳이라 다른 자원을 늦출 수 있어요 — 꼭 필요한 곳만, 나머지는 dns-prefetch`);
+  const self = origin(pageUrl);
+  if (self && pre.some(t => origin(attr(t, 'href') || '') === self)) out.push('자기 사이트를 미리 열고 있어요(쓸모없음)');
+  return out;
+}
