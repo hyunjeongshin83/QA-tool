@@ -32,3 +32,4 @@ date,app,source_url,finding,applies_to,proposal,status
 2026-12-29,공통,https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src-attr,"R31 누르기 동작 속성은 script-src-attr 를 따르고 해시·nonce 로는 허용 안 됨. 12/28 NPCC 가 새 크로미움 161·파이어폭스 162 에서 117건 위반(크롬 148·웹킷은 0)",모든 사이트,심화 유지보수 2점,반영
 2026-12-29,공통,https://web.dev/articles/preconnect-and-dns-prefetch,"R32 다른 사이트 연결 미리 열기(preconnect)로 100~500ms 절약, 글꼴은 crossorigin 필요, 미리 열기가 많으면 오히려 늦춤",모든 사이트,심화 네트워크 2점,반영
 2026-12-29,공통,https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria,"R33 기본 저장은 저장 공간이 모자라면 오래 안 쓴 사이트부터 통째로 지워짐, navigator.storage.persist() 로 지속 저장(파이어폭스는 묻는 창)",브라우저에 기록을 두는 앱(금주노트·금연노트·NPCC·앱 만들기),심화 저장소 1점,반영
+2026-12-29,공통,https://w3c.github.io/webappsec-csp/,"R34 meta 로 준 보안 정책은 그 앞 내용에는 안 걸림(되도록 앞에), meta 에서는 report-uri·frame-ancestors·sandbox 무시. NPCC 는 쪽 옮기기 스크립트가 정책 앞에 있음",meta CSP 를 쓰는 사이트,심화 보안 2점,반영

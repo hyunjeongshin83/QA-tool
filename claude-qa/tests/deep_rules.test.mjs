@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings, persistFindings } from '../lib/deep_rules.mjs';
+import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings, persistFindings, metaCspOrderFindings } from '../lib/deep_rules.mjs';
 
 test('리퍼러: 값 읽기와 판정', () => {
   assert.equal(metaContent('<head><meta name="referrer" content="unsafe-url"></head>', 'referrer'), 'unsafe-url');
@@ -176,4 +176,17 @@ test('persistFindings: JSON 기록 쓰기와 IndexedDB 를 세고, persist 부�
   assert.equal(persistFindings("localStorage.setItem(k, JSON.stringify(f(a, ')')))").writes, 1);
   // HTML 주석 안의 persist 는 부른 게 아니다
   assert.equal(persistFindings("<!-- navigator.storage.persist() --><script>localStorage.setItem('k', JSON.stringify(v))</script>").persist, false);
+});
+
+test('metaCspOrderFindings: meta 정책 앞의 스크립트·스타일과 무시되는 지시어', () => {
+  const csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'">';
+  assert.deepEqual(metaCspOrderFindings(`<head><meta charset="utf-8">${csp}<script>x()</script></head>`), { before: [], ignored: [] });
+  assert.deepEqual(metaCspOrderFindings(`<head><script>go()</script><link rel="stylesheet" href="a.css">${csp}</head>`).before, ['쪽 안 스크립트', '불러오는 link']);
+  // 자료 블록(ld+json·text/x-dc)과 주석·template 안은 실행되지 않으니 빼고, 정책이 없으면 아무것도 안 셈
+  assert.deepEqual(metaCspOrderFindings(`<head><script type="application/ld+json">{}</script><!-- <script>a()</script> --><template><style>p{}</style></template>${csp}</head>`).before, []);
+  assert.deepEqual(metaCspOrderFindings('<head><script>go()</script></head>'), { before: [], ignored: [] });
+  // meta 로 준 정책에서 무시되는 지시어
+  assert.deepEqual(metaCspOrderFindings('<head><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; frame-ancestors \'none\'; report-uri /r"></head>').ignored, ['report-uri', 'frame-ancestors']);
+  // 본문의 meta 글자는 정책이 아니다
+  assert.deepEqual(metaCspOrderFindings(`<head><script>go()</script></head><body>${csp}</body>`), { before: [], ignored: [] });
 });

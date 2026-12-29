@@ -272,3 +272,25 @@ export function persistFindings(text) {
   const persist = /\bstorage\s*\.\s*persist\s*\(/.test(js);
   return { writes, idb, persist };
 }
+
+// <meta http-equiv="Content-Security-Policy"> 의 위치와 무시되는 지시어(W3C CSP3 §3.3, 12/29 읽음):
+// "policies in meta elements are not applied to content which precedes them" — 그 앞에 있는 스크립트·스타일·미리 불러오기는 정책 밖이다.
+// meta 로 준 정책에서는 report-uri·frame-ancestors·sandbox 가 무시된다(넣어도 효과 없음).
+export function metaCspOrderFindings(html) {
+  let s = String(html || '').replace(/<!--[\s\S]*?-->/g, '');
+  const end = s.search(/<\/head\s*>|<body[\s>]/i); if (end >= 0) s = s.slice(0, end);
+  const attrOf = (t, n) => { const m = t.match(new RegExp('\\s' + n + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i')); return m ? (m[2] ?? m[3] ?? m[4] ?? '').trim() : null; };
+  const isJs = t => { const ty = (attrOf(t, 'type') || '').toLowerCase(); return !ty || ty === 'module' || /^(text|application)\/(x-)?(java|ecma)script$/.test(ty); };
+  const before = []; let csp = null;
+  for (const m of s.matchAll(/<(script|style|template|textarea|noscript)\b([^>]*)>[\s\S]*?<\/\1\s*>|<(meta|link)\b[^>]*>/gi)) {
+    const tag = (m[1] || m[3]).toLowerCase(), open = m[1] ? `<${m[1]}${m[2]}>` : m[0];
+    if (tag === 'meta') { if ((attrOf(open, 'http-equiv') || '').toLowerCase() === 'content-security-policy' && (attrOf(open, 'content') || '')) { csp = attrOf(open, 'content'); break; } continue; }
+    if (tag === 'script' && isJs(open)) before.push(attrOf(open, 'src') ? '밖 스크립트' : '쪽 안 스크립트');
+    else if (tag === 'style') before.push('쪽 안 스타일');
+    else if (tag === 'link') { const rel = (attrOf(open, 'rel') || '').toLowerCase().split(/\s+/); if (rel.some(r => r === 'stylesheet' || r === 'preload' || r === 'modulepreload')) before.push('불러오는 link'); }
+  }
+  if (csp === null) return { before: [], ignored: [] };
+  const names = csp.split(';').map(d => d.trim().split(/\s+/)[0].toLowerCase()).filter(Boolean);
+  const ignored = ['report-uri', 'frame-ancestors', 'sandbox'].filter(n => names.includes(n));
+  return { before, ignored };
+}
