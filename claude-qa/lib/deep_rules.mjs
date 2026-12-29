@@ -187,3 +187,33 @@ export function corpBlocked(corp, pageUrl, assetUrl) {
   if (v === 'same-site') return a.protocol !== b.protocol || siteOf(a.hostname) !== siteOf(b.hostname);
   return false;
 }
+
+// 쪽 안 누르기 동작 속성(onclick 등)이 보안 정책(CSP)에 막히는지 (MDN script-src-attr: script-src-attr → script-src → default-src 순으로 봄).
+// 해시·nonce·'strict-dynamic' 이 있으면 'unsafe-inline' 은 무시되고, 해시·nonce 는 속성을 허용하지 않는다('unsafe-hashes' 가 있을 때만 해시로 허용).
+// 새 크로미움·파이어폭스는 막힌 속성마다 콘솔에 정책 위반을 남긴다(12/28 NPCC 117건). <template> 안·주석·스크립트 글은 세지 않는다.
+export function inlineHandlerFindings(html, policies) {
+  const list = (Array.isArray(policies) ? policies : [policies]).flatMap(p => (p || '').split(',')).filter(p => p && p.trim());
+  if (!list.length) return { handlers: 0, blocked: false };
+  const dir = (p, n) => { const d = p.split(';').map(x => x.trim()).find(x => x.toLowerCase().startsWith(n + ' ') || x.toLowerCase() === n); return d === undefined ? null : d.slice(n.length).trim(); };
+  const blockedBy = s => {
+    if (s === null) return false;
+    if (/'unsafe-hashes'/i.test(s)) return false; // 해시로 일부 허용 — 여기서는 따지지 않음
+    if (!/'unsafe-inline'/i.test(s)) return true;
+    return /'(nonce-|sha256-|sha384-|sha512-)|'strict-dynamic'/i.test(s);
+  };
+  const blocked = list.some(p => blockedBy(dir(p, 'script-src-attr') ?? dir(p, 'script-src') ?? dir(p, 'default-src')));
+  const body = String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, '<script$1>').replace(/<(textarea|style)\b([^>]*)>[\s\S]*?<\/\1>/gi, '<$1$2>')  // 글 내용만 빼고 여는 태그의 속성(onload 등)은 남긴다;
+  // <template> 은 안에 <template> 이 또 있을 수 있어 깊이를 세며 뺀다
+  let out = '', depth = 0, last = 0;
+  for (const m of body.matchAll(/<(\/?)template\b[^>]*>/gi)) {
+    if (!m[1]) { if (depth === 0) out += body.slice(last, m.index); depth++; }
+    else if (depth > 0) { depth--; if (depth === 0) last = m.index + m[0].length; }
+  }
+  const visible = depth > 0 ? out : out + body.slice(last);
+  let handlers = 0;
+  // 따옴표 안의 > 나 " onclick=" 같은 글에 속지 않게 속성을 따옴표째 읽는다
+  const ATTR = `\\s+([^\\s"'>\\/=]+)(?:\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s"'>]+))?`;
+  const TAG = new RegExp(`<[a-zA-Z][^\\s/>]*((?:${ATTR}|\\s*\\/)*)\\s*\\/?>`, 'g');
+  for (const t of visible.matchAll(TAG)) for (const a of t[1].matchAll(new RegExp(ATTR, 'g'))) if (/^on[a-z]+$/i.test(a[1]) && /=/.test(a[0])) handlers++;
+  return { handlers, blocked };
+}

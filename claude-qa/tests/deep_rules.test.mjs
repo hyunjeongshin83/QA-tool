@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked } from '../lib/deep_rules.mjs';
+import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings } from '../lib/deep_rules.mjs';
 
 test('리퍼러: 값 읽기와 판정', () => {
   assert.equal(metaContent('<head><meta name="referrer" content="unsafe-url"></head>', 'referrer'), 'unsafe-url');
@@ -128,4 +128,19 @@ test('다른 출처 파일 CORP 막힘', () => {
   assert.equal(corpBlocked('same-site', 'https://alice.github.io/', 'https://bob.github.io/a.js'), true, 'github.io 는 나눠 쓰는 호스팅');
   assert.equal(corpBlocked('same-site', 'https://alice.github.io/x/', 'https://alice.github.io/a.js'), false);
   assert.equal(corpBlocked(' Same-Origin ', pg, 'https://cdn.example.net/a.css'), true, '대소문자·공백');
+});
+
+test('누르기 동작 속성이 정책에 막힘', () => {
+  const h = '<button onclick="go()">가</button><div onClick="{{ x }}" onKeyDown="{{ y }}"></div>';
+  assert.deepEqual(inlineHandlerFindings(h, ["script-src 'self' 'sha256-abc=' 'strict-dynamic' 'unsafe-inline'"]), { handlers: 3, blocked: true }, '해시+strict-dynamic 이면 unsafe-inline 무시');
+  assert.equal(inlineHandlerFindings(h, ["script-src 'self' 'unsafe-inline'"]).blocked, false);
+  assert.equal(inlineHandlerFindings(h, ["default-src 'self'"]).blocked, true, 'default-src 로 떨어짐');
+  assert.equal(inlineHandlerFindings(h, ["script-src 'self' 'sha256-a='; script-src-attr 'unsafe-inline'"]).blocked, false, 'script-src-attr 가 먼저');
+  assert.equal(inlineHandlerFindings(h, ["script-src 'self' 'unsafe-hashes' 'sha256-a='"]).blocked, false);
+  assert.equal(inlineHandlerFindings(h, ['']).blocked, false, '정책 없음');
+  assert.equal(inlineHandlerFindings('<template><b onclick="x"></b></template><!-- <i onclick="y"> --><script>a.onclick=1</script>', ["script-src 'self'"]).handlers, 0, 'template·주석·스크립트는 안 셈');
+  assert.equal(inlineHandlerFindings('<template><i id=a><template><b></b></template><u onclick="z"></u></i></template><p onclick="w"></p>', ["script-src 'self'"]).handlers, 1, 'template 안 template 도 깊이로');
+  assert.equal(inlineHandlerFindings('<script src="/app.js" onload="startApp()"></script>', ["script-src 'self'"]).handlers, 1, 'script 여는 태그의 onload');
+  assert.equal(inlineHandlerFindings('<button data-example=" onclick=demo">가</button>', ["script-src 'self'"]).handlers, 0, '따옴표 안 글');
+  assert.equal(inlineHandlerFindings('<button title="a > b" onclick="startApp()">가</button>', ["script-src 'self'"]).handlers, 1, '따옴표 안 >');
 });
