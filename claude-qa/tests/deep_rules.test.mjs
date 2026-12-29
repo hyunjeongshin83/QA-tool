@@ -187,6 +187,10 @@ test('metaCspOrderFindings: meta 정책 앞의 스크립트·스타일과 무시
   assert.deepEqual(metaCspOrderFindings('<head><script>go()</script></head>'), { before: [], ignored: [] });
   // meta 로 준 정책에서 무시되는 지시어
   assert.deepEqual(metaCspOrderFindings('<head><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; frame-ancestors \'none\'; report-uri /r"></head>').ignored, ['report-uri', 'frame-ancestors']);
+  // meta 정책이 둘이면 둘째 것의 무시되는 지시어도 센다
+  assert.deepEqual(metaCspOrderFindings(`<head>${csp}<meta http-equiv="Content-Security-Policy" content="frame-ancestors 'none'; sandbox"></head>`).ignored, ['frame-ancestors', 'sandbox']);
+  // 스크립트 글 안의 '<body' 는 head 끝이 아니다
+  assert.deepEqual(metaCspOrderFindings(`<head><script>const m = '<body class="p">';</script>${csp}</head>`).before, ['쪽 안 스크립트']);
   // 본문의 meta 글자는 정책이 아니다
   assert.deepEqual(metaCspOrderFindings(`<head><script>go()</script></head><body>${csp}</body>`), { before: [], ignored: [] });
 });
