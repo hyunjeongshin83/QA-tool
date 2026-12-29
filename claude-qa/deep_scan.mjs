@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasHttpEquiv, hasMetaName } from './lib/html_head.mjs';
-import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked } from './lib/deep_rules.mjs';
+import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings } from './lib/deep_rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -181,6 +181,8 @@ async function scan(t) {
   if (jsCk) say(`스크립트가 SameSite·Secure 없이 쿠키를 쓰는 곳 ${jsCk}개(감점 없음, 로그인 값이면 서버 쿠키로)`);
 
   // ── 유지보수 15점
+  { const ih = inlineHandlerFindings(html, [h.get('content-security-policy') || '', httpEquivContent(html, 'Content-Security-Policy') || '']);
+    if (ih.blocked && ih.handlers) lose('maintenance', 2, `쪽 안 누르기 동작 속성(onclick 등) ${ih.handlers}개가 보안 정책에 막혀 새 브라우저 콘솔에 오류로 나와요 — addEventListener 로 옮기거나 <template> 안에`); }
   if (!/^\s*<!doctype html>/i.test(html)) lose('maintenance', 2, '<!DOCTYPE html> 이 맨 앞에 없어요');
   if (!/<html[^>]+\blang=/i.test(html)) lose('maintenance', 2, '<html lang> 이 없어요');
   if (!metaName('viewport')) lose('maintenance', 3, '휴대폰 화면 설정(meta viewport)이 없어요');
