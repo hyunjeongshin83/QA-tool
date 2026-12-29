@@ -251,3 +251,24 @@ export function preconnectFindings(html, pageUrl) {
   if (self && pre.some(t => origin(attr(t, 'href') || '') === self)) out.push('자기 사이트를 미리 열고 있어요(쓸모없음)');
   return out;
 }
+
+// 브라우저에만 두는 기록이 지워지지 않게(MDN Storage quotas and eviction criteria, 12/29 읽음):
+// 기본(best-effort) 저장은 저장 공간이 모자라면 오래 안 쓴 사이트부터 통째로 지워진다. navigator.storage.persist() 로
+// 지속 저장을 받으면 사용자가 직접 지울 때만 지워진다. 파이어폭스는 묻는 창을 띄우니 첫 기록을 저장한 뒤 부르는 게 좋다.
+// 설정값(언어·테마) 같은 짧은 글자는 빼고, JSON 으로 묶은 기록을 localStorage 에 쓰거나 IndexedDB 를 여는 곳만 센다.
+export function persistFindings(text) {
+  const js = String(text || '').replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+  // setItem( 의 괄호가 닫히는 데까지만 인자로 본다(따옴표 안 괄호는 세지 않음, 세미콜론 없는 코드도 다음 문장으로 넘어가지 않게)
+  const args = from => { let d = 1, q = '', i = from; for (; i < js.length && i < from + 4000; i++) { const c = js[i];
+      if (q) { if (c === '\\') i++; else if (c === q) q = ''; continue; }
+      if (c === '"' || c === "'" || c === '`') q = c; else if (c === '(') d++; else if (c === ')' && --d === 0) break; }
+    return js.slice(from, i); };
+  let writes = 0;
+  for (const m of js.matchAll(/(\b\w+\s*\.\s*)?setItem\s*\(/g)) {
+    if (/^sessionStorage\b/.test((m[1] || '').trim())) continue;
+    if (/JSON\s*\.\s*stringify\s*\(/.test(args(m.index + m[0].length))) writes++;
+  }
+  const idb = (js.match(/\bindexedDB\s*\.\s*open\s*\(/g) || []).length;
+  const persist = /\bstorage\s*\.\s*persist\s*\(/.test(js);
+  return { writes, idb, persist };
+}
