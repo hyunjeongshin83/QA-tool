@@ -218,18 +218,29 @@ export function inlineHandlerFindings(html, policies) {
   return { handlers, blocked };
 }
 
+// 브라우저가 실행·불러오지 않는 부분(주석, 스크립트 글, <template> 안 — 겹쳐도 깊이로)을 뺀 HTML
+export function stripInertHtml(html) {
+  const body = String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, '<script$1>');
+  let out = '', depth = 0, last = 0;
+  for (const m of body.matchAll(/<(\/?)template\b[^>]*>/gi)) {
+    if (!m[1]) { if (depth === 0) out += body.slice(last, m.index); depth++; }
+    else if (depth > 0) { depth--; if (depth === 0) last = m.index + m[0].length; }
+  }
+  return depth > 0 ? out : out + body.slice(last);
+}
+
 // 다른 사이트 연결 미리 열기(web.dev preconnect-and-dns-prefetch): Google Fonts 글꼴 파일은 fonts.gstatic.com 에서 오므로
 // <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> 이 있어야 DNS·연결·암호화를 미리 끝낸다(글꼴은 crossorigin 없으면 DNS 만).
 // 미리 열기가 너무 많거나(5곳 이상) 자기 사이트를 미리 열면 쓸모없거나 다른 자원을 늦춘다.
 export function preconnectFindings(html, pageUrl) {
-  const h = String(html || '').replace(/<!--[\s\S]*?-->/g, '');
+  const h = stripInertHtml(html);
   const links = [...h.matchAll(/<link\b[^>]*>/gi)].map(m => m[0]);
   const attr = (t, n) => { const m = t.match(new RegExp('\\s' + n + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i')); return m ? (m[2] ?? m[3] ?? m[4] ?? '') : null; };
   const rels = t => (attr(t, 'rel') || '').toLowerCase().split(/\s+/);
   const pre = links.filter(t => rels(t).includes('preconnect'));
   const origin = u => { try { return new URL(u, pageUrl).origin; } catch { return ''; } };
   const out = [];
-  const usesGF = links.some(t => rels(t).includes('stylesheet') && /^https:\/\/fonts\.googleapis\.com\//i.test(attr(t, 'href') || '')) || /@import\s+(?:url\(\s*)?["']?https:\/\/fonts\.googleapis\.com\//i.test(h);
+  const usesGF = links.some(t => rels(t).includes('stylesheet') && /^https:\/\/fonts\.googleapis\.com\//i.test(attr(t, 'href') || '')) || [...h.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].some(m => /@import\s+(?:url\(\s*)?["']?https:\/\/fonts\.googleapis\.com\//i.test(m[1].replace(/\/\*[\s\S]*?\*\//g, '')));
   if (usesGF) {
     const g = pre.filter(t => origin(attr(t, 'href') || '') === 'https://fonts.gstatic.com');
     if (!g.length) out.push('Google Fonts 를 쓰는데 fonts.gstatic.com 미리 열기가 없어요 — <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>');

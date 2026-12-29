@@ -154,4 +154,8 @@ test('다른 사이트 연결 미리 열기', () => {
   assert.equal(preconnectFindings('<!-- ' + gf + ' -->', pg).length, 0, '주석은 안 셈');
   assert.equal(preconnectFindings(['a','b','c','d','e'].map(x => `<link rel=preconnect href="https://${x}.example">`).join(''), pg).length, 1, '다섯 곳');
   assert.equal(preconnectFindings('<link rel="preconnect" href="/">', pg).length, 1, '자기 사이트');
+  assert.equal(preconnectFindings('<template>' + gf + '</template>', pg).length, 0, 'template 안은 안 불림');
+  assert.equal(preconnectFindings('<template><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin></template>' + gf, pg).length, 1, 'template 안 미리 열기는 안 침');
+  assert.equal(preconnectFindings('<script>var s=\'@import url("https://fonts.googleapis.com/css2?family=X")\'</script>', pg).length, 0, '스크립트 글 안 @import 는 안 셈');
+  assert.equal(preconnectFindings('<style>@import url("https://fonts.googleapis.com/css2?family=X");</style>', pg).length, 1, 'style 안 @import');
 });
