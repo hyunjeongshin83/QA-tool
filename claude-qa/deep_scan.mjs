@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasHttpEquiv, hasMetaName } from './lib/html_head.mjs';
-import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings } from './lib/deep_rules.mjs';
+import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings } from './lib/deep_rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -141,6 +141,7 @@ async function scan(t) {
     const ext = assets.filter(a => !a.same && (a.kind === 'js' || a.kind === 'css') && !/\scrossorigin\b/i.test(a.tag) && !/\stype\s*=\s*["']?module\b/i.test(a.tag)).slice(0, 6); const blocked = [];
     for (const a of ext) { const r = await get(a.url, { asText: false }); if (r.ok && corpBlocked(r.headers.get('cross-origin-resource-policy'), finalUrl, unmapUrl(r.url || a.url))) blocked.push(new URL(a.url).host + new URL(a.url).pathname.slice(0, 50)); }
     if (blocked.length) lose('network', Math.min(4, blocked.length * 2), `다른 출처 파일 ${blocked.length}개가 Cross-Origin-Resource-Policy 로 막혀 안 불려요: ${blocked.slice(0, 2).join(' · ')}`); }
+  { const pc = preconnectFindings(html, finalUrl); if (pc.length) lose('network', Math.min(2, pc.length), pc.join(' · ')); }
   { const fd = fontDisplayFindings(html, fetched.filter(f => f.kind === 'css').map(f => f.text)); const n = fd.googleNoDisplay + fd.facesNoDisplay;
     if (n) lose('network', Math.min(2, n), `글꼴을 받는 동안 글이 안 보일 수 있어요 — Google Fonts 주소에 &display=swap, @font-face 에 font-display: swap (${n}곳)`); }
   // 혼합 콘텐츠: 브라우저가 막는 것(스크립트·스타일·iframe·srcset·fetch)은 2점, https 로 바꿔 주는 것(img·audio·video)은 1점

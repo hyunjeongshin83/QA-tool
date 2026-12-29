@@ -30,3 +30,4 @@ date,app,source_url,finding,applies_to,proposal,status
 2026-12-28,공통,https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Resource-Policy,"R29 CORP same-origin·same-site 응답은 다른 출처 쪽에서 막힘(콘솔 ERR_BLOCKED_BY_RESPONSE.NotSameOrigin). 12/28 앱 만들기 화면 Pretendard CSS 에서 실제로 봄",모든 사이트,심화 네트워크 4점,반영
 2026-12-28,공통,https://github.com/GoogleChrome/lighthouse/blob/main/docs/variability.md,"R30 같은 쪽도 실행마다 성능 값이 흔들림, 5번 잰 가운데 값이 1번보다 두 배 안정적. 12/28 홈페이지 TBT 243~532ms·츄구미 139~309ms 로 회차마다 ±1~2점",모든 사이트,성능 3번→5번 재기,반영
 2026-12-29,공통,https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src-attr,"R31 누르기 동작 속성은 script-src-attr 를 따르고 해시·nonce 로는 허용 안 됨. 12/28 NPCC 가 새 크로미움 161·파이어폭스 162 에서 117건 위반(크롬 148·웹킷은 0)",모든 사이트,심화 유지보수 2점,반영
+2026-12-29,공통,https://web.dev/articles/preconnect-and-dns-prefetch,"R32 다른 사이트 연결 미리 열기(preconnect)로 100~500ms 절약, 글꼴은 crossorigin 필요, 미리 열기가 많으면 오히려 늦춤",모든 사이트,심화 네트워크 2점,반영
