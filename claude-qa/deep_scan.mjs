@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasHttpEquiv, hasMetaName } from './lib/html_head.mjs';
-import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings } from './lib/deep_rules.mjs';
+import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings, persistFindings } from './lib/deep_rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -173,6 +173,8 @@ async function scan(t) {
   if (pii) lose('storage', Math.min(6, pii * 3), `브라우저 저장소에 개인정보로 보이는 이름의 값을 넣는 곳 ${pii}개`);
   const stores = ['localStorage', 'sessionStorage', 'indexedDB'].filter(k => allText.includes(k));
   if (stores.length) say(`브라우저 저장: ${stores.join(', ')}`);
+  { const ps = persistFindings(allText);
+    if ((ps.writes || ps.idb) && !ps.persist) lose('storage', 1, `기록을 브라우저에만 두는데(JSON 기록 쓰기 ${ps.writes}곳·IndexedDB ${ps.idb}곳) navigator.storage.persist() 를 부르지 않아 저장 공간이 모자라면 통째로 지워질 수 있어요 — 첫 기록을 저장한 뒤 부르기(파이어폭스는 묻는 창이 떠요)`); }
   const backends = [['Supabase', /supabase\.co/], ['Firebase', /firebaseio\.com|firebaseapp\.com|firestore\.googleapis/], ['Google Apps Script', /script\.google\.com/], ['Netlify Functions', /\.netlify\/functions/]].filter(([, re]) => re.test(allText)).map(([n]) => n);
   if (backends.length) say(`밖 데이터 저장소: ${backends.join(', ')}`);
   const cookies = h.getSetCookie ? h.getSetCookie() : [];

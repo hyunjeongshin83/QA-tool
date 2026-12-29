@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings } from '../lib/deep_rules.mjs';
+import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings, persistFindings } from '../lib/deep_rules.mjs';
 
 test('리퍼러: 값 읽기와 판정', () => {
   assert.equal(metaContent('<head><meta name="referrer" content="unsafe-url"></head>', 'referrer'), 'unsafe-url');
@@ -158,4 +158,17 @@ test('다른 사이트 연결 미리 열기', () => {
   assert.equal(preconnectFindings('<template><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin></template>' + gf, pg).length, 1, 'template 안 미리 열기는 안 침');
   assert.equal(preconnectFindings('<script>var s=\'@import url("https://fonts.googleapis.com/css2?family=X")\'</script>', pg).length, 0, '스크립트 글 안 @import 는 안 셈');
   assert.equal(preconnectFindings('<style>@import url("https://fonts.googleapis.com/css2?family=X");</style>', pg).length, 1, 'style 안 @import');
+});
+
+test('persistFindings: JSON 기록 쓰기와 IndexedDB 를 세고, persist 부름을 찾는다', () => {
+  const a = persistFindings("localStorage.setItem('rec', JSON.stringify(list)); localStorage.setItem('lang','ko');");
+  assert.deepEqual(a, { writes: 1, idb: 0, persist: false });
+  assert.equal(persistFindings("sessionStorage.setItem('t', JSON.stringify(x))").writes, 0);
+  assert.equal(persistFindings("const r = indexedDB.open('db', 1)").idb, 1);
+  assert.equal(persistFindings("save(); navigator.storage.persist().then(()=>{}); localStorage.setItem('k', JSON.stringify(v))").persist, true);
+  // 주석 안의 persist 는 부른 게 아니다
+  assert.equal(persistFindings("// navigator.storage.persist()\nlocalStorage.setItem('k', JSON.stringify(v))").persist, false);
+  assert.equal(persistFindings("/* navigator.storage.persist() */").persist, false);
+  // 주소 안의 // 는 주석이 아니다
+  assert.equal(persistFindings("fetch('https://x.y/a'); navigator.storage.persist()").persist, true);
 });
