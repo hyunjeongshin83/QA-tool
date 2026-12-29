@@ -202,7 +202,7 @@ export function inlineHandlerFindings(html, policies) {
     return /'(nonce-|sha256-|sha384-|sha512-)|'strict-dynamic'/i.test(s);
   };
   const blocked = list.some(p => blockedBy(dir(p, 'script-src-attr') ?? dir(p, 'script-src') ?? dir(p, 'default-src')));
-  const body = String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<(textarea|style)\b[\s\S]*?<\/\1>/gi, '');
+  const body = String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, '<script$1>').replace(/<(textarea|style)\b([^>]*)>[\s\S]*?<\/\1>/gi, '<$1$2>')  // 글 내용만 빼고 여는 태그의 속성(onload 등)은 남긴다;
   // <template> 은 안에 <template> 이 또 있을 수 있어 깊이를 세며 뺀다
   let out = '', depth = 0, last = 0;
   for (const m of body.matchAll(/<(\/?)template\b[^>]*>/gi)) {
@@ -211,6 +211,9 @@ export function inlineHandlerFindings(html, policies) {
   }
   const visible = depth > 0 ? out : out + body.slice(last);
   let handlers = 0;
-  for (const [tag] of visible.matchAll(/<[a-zA-Z][^>]*>/g)) handlers += (tag.match(/\son[a-z]+\s*=/gi) || []).length;
+  // 따옴표 안의 > 나 " onclick=" 같은 글에 속지 않게 속성을 따옴표째 읽는다
+  const ATTR = `\\s+([^\\s"'>\\/=]+)(?:\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s"'>]+))?`;
+  const TAG = new RegExp(`<[a-zA-Z][^\\s/>]*((?:${ATTR}|\\s*\\/)*)\\s*\\/?>`, 'g');
+  for (const t of visible.matchAll(TAG)) for (const a of t[1].matchAll(new RegExp(ATTR, 'g'))) if (/^on[a-z]+$/i.test(a[1]) && /=/.test(a[0])) handlers++;
   return { handlers, blocked };
 }

@@ -140,4 +140,7 @@ test('누르기 동작 속성이 정책에 막힘', () => {
   assert.equal(inlineHandlerFindings(h, ['']).blocked, false, '정책 없음');
   assert.equal(inlineHandlerFindings('<template><b onclick="x"></b></template><!-- <i onclick="y"> --><script>a.onclick=1</script>', ["script-src 'self'"]).handlers, 0, 'template·주석·스크립트는 안 셈');
   assert.equal(inlineHandlerFindings('<template><i id=a><template><b></b></template><u onclick="z"></u></i></template><p onclick="w"></p>', ["script-src 'self'"]).handlers, 1, 'template 안 template 도 깊이로');
+  assert.equal(inlineHandlerFindings('<script src="/app.js" onload="startApp()"></script>', ["script-src 'self'"]).handlers, 1, 'script 여는 태그의 onload');
+  assert.equal(inlineHandlerFindings('<button data-example=" onclick=demo">가</button>', ["script-src 'self'"]).handlers, 0, '따옴표 안 글');
+  assert.equal(inlineHandlerFindings('<button title="a > b" onclick="startApp()">가</button>', ["script-src 'self'"]).handlers, 1, '따옴표 안 >');
 });
