@@ -171,4 +171,9 @@ test('persistFindings: JSON 기록 쓰기와 IndexedDB 를 세고, persist 부�
   assert.equal(persistFindings("/* navigator.storage.persist() */").persist, false);
   // 주소 안의 // 는 주석이 아니다
   assert.equal(persistFindings("fetch('https://x.y/a'); navigator.storage.persist()").persist, true);
+  // 세미콜론 없는 코드: 다음 문장의 JSON.stringify 는 이 setItem 인자가 아니다
+  assert.equal(persistFindings("localStorage.setItem('lang', 'ko')\nconst x = JSON.stringify(y)").writes, 0);
+  assert.equal(persistFindings("localStorage.setItem(k, JSON.stringify(f(a, ')')))").writes, 1);
+  // HTML 주석 안의 persist 는 부른 게 아니다
+  assert.equal(persistFindings("<!-- navigator.storage.persist() --><script>localStorage.setItem('k', JSON.stringify(v))</script>").persist, false);
 });
