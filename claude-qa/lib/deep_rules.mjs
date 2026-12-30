@@ -307,9 +307,14 @@ export function sandboxEscapeFindings(html, pageUrl, scripts = []) {
   let origin = ''; try { origin = new URL(pageUrl).origin; } catch {}
   const sameOrigin = t => { const sd = attrOf(t, 'srcdoc'); if (sd !== null) return true; const src = (attrOf(t, 'src') || '').trim(); if (!src || /^about:blank$/i.test(src)) return true; try { return new URL(src, pageUrl).origin === origin; } catch { return false; } };
   let tags = 0;
-  for (const m of stripInertHtml(html).matchAll(/<iframe\b[^>]*>/gi)) { const sb = attrOf(m[0], 'sandbox'); if (sb !== null && both(sb) && sameOrigin(m[0])) tags++; }
+  // 따옴표 안의 > (srcdoc 의 HTML 등)에서 태그가 끝난 것으로 보지 않는다
+  for (const m of stripInertHtml(html).matchAll(/<iframe\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) { const sb = attrOf(m[0], 'sandbox'); if (sb !== null && both(sb) && sameOrigin(m[0])) tags++; }
   // 스크립트 글(쪽 안 <script> 와 같은 사이트 JS) — 주석은 빼고 본다
-  const texts = [...[...String(html || '').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]), ...scripts];
+  // 주석과 <template> 안(겹쳐도 깊이로)의 스크립트는 실행되지 않으니 뺀다
+  const live = (() => { const b = String(html || '').replace(/<!--[\s\S]*?-->/g, ''); let out = '', d = 0, last = 0;
+    for (const m of b.matchAll(/<(\/?)template\b[^>]*>/gi)) { if (!m[1]) { if (d === 0) out += b.slice(last, m.index); d++; } else if (d > 0) { d--; if (d === 0) last = m.index + m[0].length; } }
+    return d > 0 ? out : out + b.slice(last); })();
+  const texts = [...[...live.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]), ...scripts];
   let dyn = 0;
   for (const raw of texts) {
     const js = String(raw || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');

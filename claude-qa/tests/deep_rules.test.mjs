@@ -208,5 +208,9 @@ test('sandboxEscapeFindings: 같은 출처 iframe 에 allow-scripts + allow-same
   assert.equal(sandboxEscapeFindings('<template><iframe sandbox="allow-scripts allow-same-origin"></iframe></template><!-- <iframe sandbox="allow-same-origin allow-scripts"> -->', u).tags, 0);
   assert.equal(sandboxEscapeFindings('', u, ["f.setAttribute('sandbox', 'allow-scripts allow-same-origin')"]).dyn, 1);
   assert.equal(sandboxEscapeFindings('<script>f.sandbox = "allow-same-origin allow-scripts allow-forms";</script>', u).dyn, 1);
+  // srcdoc 의 HTML 안 > 가 먼저 와도 sandbox 를 읽는다
+  assert.equal(sandboxEscapeFindings('<iframe srcdoc="<p>Preview</p>" sandbox="allow-scripts allow-same-origin"></iframe>', u).tags, 1);
+  // 주석·template 안의 스크립트는 실행되지 않는다
+  assert.equal(sandboxEscapeFindings('<!-- <script>f.sandbox = "allow-scripts allow-same-origin";</script> --><template><script>g.sandbox = "allow-scripts allow-same-origin";</script></template>', u).dyn, 0);
   assert.equal(sandboxEscapeFindings('', u, ["// f.setAttribute('sandbox', 'allow-scripts allow-same-origin')", "f.setAttribute('sandbox', 'allow-scripts allow-forms')"]).dyn, 0);
 });
