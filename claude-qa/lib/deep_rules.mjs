@@ -322,3 +322,9 @@ export function sandboxEscapeFindings(html, pageUrl, scripts = []) {
   }
   return { tags, dyn };
 }
+
+// 같은 사이트 JS·CSS 가 압축(gzip·br·zstd) 없이 오는지(web.dev·Lighthouse "Enable text compression", 12/30 읽음).
+// Lighthouse 처럼 1.4KB(1400바이트) 이하 파일은 줄어도 이득이 작아 뺀다. 그림·글꼴은 이미 압축된 형식이라 보지 않는다.
+export function uncompressedAssets(list) {
+  return (list || []).filter(a => (a.kind === 'js' || a.kind === 'css') && a.bytes > 1400 && !/\b(gzip|br|zstd|deflate)\b/i.test(a.encoding || '')).map(a => a.url);
+}

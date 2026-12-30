@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings, persistFindings, metaCspOrderFindings, sandboxEscapeFindings } from '../lib/deep_rules.mjs';
+import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings, persistFindings, metaCspOrderFindings, sandboxEscapeFindings, uncompressedAssets } from '../lib/deep_rules.mjs';
 
 test('리퍼러: 값 읽기와 판정', () => {
   assert.equal(metaContent('<head><meta name="referrer" content="unsafe-url"></head>', 'referrer'), 'unsafe-url');
@@ -213,4 +213,17 @@ test('sandboxEscapeFindings: 같은 출처 iframe 에 allow-scripts + allow-same
   // 주석·template 안의 스크립트는 실행되지 않는다
   assert.equal(sandboxEscapeFindings('<!-- <script>f.sandbox = "allow-scripts allow-same-origin";</script> --><template><script>g.sandbox = "allow-scripts allow-same-origin";</script></template>', u).dyn, 0);
   assert.equal(sandboxEscapeFindings('', u, ["// f.setAttribute('sandbox', 'allow-scripts allow-same-origin')", "f.setAttribute('sandbox', 'allow-scripts allow-forms')"]).dyn, 0);
+});
+
+test('uncompressedAssets: 압축 없이 오는 같은 사이트 JS·CSS(1.4KB 넘는 것만)', () => {
+  const l = [
+    { kind: 'js', url: 'a.js', bytes: 50000, encoding: '' },
+    { kind: 'css', url: 'b.css', bytes: 9000, encoding: 'gzip' },
+    { kind: 'js', url: 'c.js', bytes: 800, encoding: '' },
+    { kind: 'img', url: 'd.png', bytes: 90000, encoding: '' },
+    { kind: 'css', url: 'e.css', bytes: 3000, encoding: 'br' },
+    { kind: 'css', url: 'f.css', bytes: 3000 },
+  ];
+  assert.deepEqual(uncompressedAssets(l), ['a.js', 'f.css']);
+  assert.deepEqual(uncompressedAssets([]), []);
 });
