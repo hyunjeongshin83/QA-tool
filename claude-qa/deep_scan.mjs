@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasHttpEquiv, hasMetaName } from './lib/html_head.mjs';
-import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings, persistFindings, metaCspOrderFindings, sandboxEscapeFindings } from './lib/deep_rules.mjs';
+import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings, persistFindings, metaCspOrderFindings, sandboxEscapeFindings, uncompressedAssets } from './lib/deep_rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -132,11 +132,12 @@ async function scan(t) {
   for (const a of same) {
     const r = await get(a.url, { asText: a.kind !== 'img' });
     if (!r.ok) { broken.push(`${a.kind} ${new URL(a.url).pathname} (${r.status || r.error})`); continue; }
-    if (a.kind !== 'img') { jsCss += r.bytes; if (a.kind === 'js') allText += '\n' + r.text; fetched.push({ kind: a.kind, url: unmapUrl(r.url || a.url), text: r.text }); }
+    if (a.kind !== 'img') { jsCss += r.bytes; if (a.kind === 'js') allText += '\n' + r.text; fetched.push({ kind: a.kind, url: unmapUrl(r.url || a.url), text: r.text, bytes: r.bytes, encoding: r.headers.get('content-encoding') || '' }); }
     if (!r.headers.get('cache-control') && !r.headers.get('etag')) noCache++;
   }
   // 쪽 안 스크립트도 비밀값·저장소 검사에 넣는다
   if (jsCss > 500_000) lose('network', Math.min(5, Math.round((jsCss - 500_000) / 250_000) + 1), `같은 사이트 JS·CSS 가 ${Math.round(jsCss / 1024)}KB 예요(권장 500KB 이하)`);
+  { const uc = uncompressedAssets(fetched); if (uc.length) lose('network', Math.min(3, uc.length), `압축(gzip·br) 없이 오는 JS·CSS ${uc.length}개: ${uc.slice(0, 2).map(u => { try { return new URL(u).pathname; } catch { return u; } }).join(' · ')} — 서버에서 글 파일 압축 켜기`); }
   if (noCache) lose('network', Math.min(4, noCache), `캐시 표시(cache-control·etag)가 없는 파일 ${noCache}개`);
   if (broken.length) lose('network', Math.min(8, broken.length * 2), `열리지 않는 파일 ${broken.length}개: ${broken.slice(0, 3).join(' · ')}`);
   // 다른 출처 JS·CSS 가 CORP 때문에 막히는지(헤더만 보면 됨, 6개까지)
