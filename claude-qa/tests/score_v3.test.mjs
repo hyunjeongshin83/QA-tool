@@ -48,7 +48,7 @@ import { median, medianVitals } from '../score_v3.mjs';
 test('성능은 세 번 잰 가운데 값', () => {
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([5, null, 1]), 1); // 짝수 개면 아래쪽 가운데
-  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300, inp: null, pressed: [], lcpLazy: false });
+  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300, inp: null, pressed: [], domNodes: null, lcpLazy: false });
 });
 
 import { inpFromEntries, focusRules, safeLabel } from '../lib/interact.mjs';
@@ -115,4 +115,14 @@ test('LCP 그림이 loading="lazy" 면 성능 1점(web.dev lcp-lazy-loading)', (
   assert.equal(medianVitals([v(true), v(true), v(true), v(false), v(false)]).lcpLazy, true);
   assert.equal(medianVitals([v(true), v(false), v(false), v(false), v(false)]).lcpLazy, false);
   assert.equal(medianVitals([{ lcp: 1000 }, { lcp: 1200 }]).lcpLazy, false);
+});
+
+test('perfScore: 쪽 요소가 1,400개를 넘으면 1점(Lighthouse dom-size)', () => {
+  const base = { lcp: 1000, cls: 0, tbt: 0, inp: 100 };
+  assert.equal(perfScore(base).score, 20);
+  const big = perfScore({ ...base, domNodes: 2500 });
+  assert.equal(big.score, 19);
+  assert.match(big.lost[0].msg, /2500개/);
+  assert.equal(perfScore({ ...base, domNodes: 1400 }).score, 20);
+  assert.equal(medianVitals([{ domNodes: 900 }, { domNodes: 2000 }, { domNodes: 2100 }]).domNodes, 2000);
 });

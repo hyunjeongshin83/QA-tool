@@ -18,7 +18,7 @@
 |---|---|---|
 | 접근성 | 25 | axe-core 로 WCAG 2.0·2.1·2.2 A·AA 규칙(`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`)을 휴대폰·PC 폭에서 돌려요. 어긴 규칙 하나마다 한 번: 치명 5, 심각 3, 보통 2, 가벼움 1. v3.2 부터 PC 폭에서 Tab 을 최대 40번 눌러 **초점이 모두 가려지는 곳**(WCAG 2.2 2.4.11, `focus-not-obscured`)과 **초점이 와도 모양이 그대로인 곳**(2.4.7, `focus-visible`)도 봐요. v3.3 부터 **320px 폭에서 쪽 전체가 가로로 넘치는지**(1.4.10, `reflow`)와 **글자 간격을 넓혔을 때 새로 잘리는 글**(1.4.12, `text-spacing`)도 봐요. v3.4 부터 **움직임 줄이기를 켜도 5초 넘게 도는 위치·크기 움직임이 있는데 멈춤 단추가 없는 곳**(2.2.2, `pause-stop-hide`)도 봐요. v3.5 부터 **비밀번호 칸에 붙여넣기를 막거나 자동 채움을 끈 곳**(3.3.8, `accessible-auth`)도 봐요. 각각 심각 3 |
 | 화면 쓰임새 | 15 | 화면 점검 점수(가장 낮은 폭) × 0.15 |
-| 성능 | 20 | 휴대폰 폭·CPU 4배 느리게·느린 4G(왕복 150ms, 1.6Mbps) 가정. LCP 8 · CLS 6 · TBT 6. 좋음 기준 안이면 만점, 1.6배 안이면 절반, 넘으면 0. 못 재면 0. v3.2 부터 위험하지 않은 단추를 최대 5개 실제로 눌러 **INP** 를 재요(Event Timing). 재면 TBT 3 · INP 3(200ms 이하 3, 500ms 이하 1, 넘으면 0), 누를 단추가 없으면 TBT 6. 12/30 더함: 첫 화면 가장 큰 그림(LCP)이 loading="lazy" 면 1점(5번 중 절반 넘게 그럴 때). |
+| 성능 | 20 | 휴대폰 폭·CPU 4배 느리게·느린 4G(왕복 150ms, 1.6Mbps) 가정. LCP 8 · CLS 6 · TBT 6. 좋음 기준 안이면 만점, 1.6배 안이면 절반, 넘으면 0. 못 재면 0. v3.2 부터 위험하지 않은 단추를 최대 5개 실제로 눌러 **INP** 를 재요(Event Timing). 재면 TBT 3 · INP 3(200ms 이하 3, 500ms 이하 1, 넘으면 0), 누를 단추가 없으면 TBT 6. 12/30 더함: 첫 화면 가장 큰 그림(LCP)이 loading="lazy" 면 1점(5번 중 절반 넘게 그럴 때). 12/30 밤 더함: body 아래 요소가 1,400개를 넘으면 1점(5번 가운데 값). |
 | 보안 | 20 | 심화 점검 보안 40점 × 0.35(14점) + 권장 응답 헤더 6점(nosniff 2 · 틀 넣기 막기 2 · Permissions-Policy 1 · COOP 1) |
 | 네트워크 | 10 | 심화 점검 네트워크 30점 × 1/3 |
 | 저장소 | 5 | 심화 점검 저장소 15점 × 1/3 (비밀값 후보가 나오면 0) |
@@ -27,6 +27,7 @@
 ## 근거(읽은 쪽만)
 
 - web.dev, Web Vitals — 좋음 기준 LCP 2.5초, INP 200ms, CLS 0.1, 75번째 백분위로 판단. TBT 는 실험실에서 잴 수 있는 INP 대리 지표: https://web.dev/articles/vitals
+- Chrome Lighthouse, Avoid an excessive DOM size (12/30) — body 아래 요소 800개 넘으면 경고, 1,400개 넘으면 오류. 요소가 많으면 불러오기·스타일·배치 계산·메모리가 늘어남: https://developer.chrome.com/docs/lighthouse/performance/dom-size
 - web.dev, Lazy loading and LCP (12/30) — 첫 화면 그림을 lazy 로 불러오면 LCP 중간값이 13~15% 늦었음(WordPress A/B), LCP 요소가 loading="lazy" 면 경고하라고 권함: https://web.dev/articles/lcp-lazy-loading
 - W3C, WCAG 2.2 — 2.5.8 눌림 영역(최소) AA 24×24 CSS 픽셀, 2.4.11 초점 가려지지 않음(최소) AA, 3.3.8 접근 가능한 인증(최소) AA: https://www.w3.org/TR/WCAG22/
 - OWASP Secure Headers Project, 권장 값 — `X-Content-Type-Options: nosniff`, `X-Frame-Options: deny`, CSP `frame-ancestors 'none'`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`: https://secure-headers-project.owasp.org/best-practices/
