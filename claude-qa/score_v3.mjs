@@ -35,7 +35,7 @@ export function a11yScore(rules) {
 // v3.2: 위험하지 않은 단추를 실제로 눌러 INP 를 잰다(Event Timing). 잰 값이 있으면 TBT 3 + INP 3(500ms 이하는 web.dev 의 '개선 필요'라 절반).
 // 누를 단추가 없어 INP 를 못 재면 예전처럼 대리 지표 TBT 에 6점.
 // LCP·CLS·TBT 는 기준의 1.6배 안이면 절반(우리 선택). 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 잰다.
-export function perfScore({ lcp, cls, tbt, inp }) {
+export function perfScore({ lcp, cls, tbt, inp, lcpLazy }) {
   const lost = [];
   const part = (name, v, good, max, unit) => {
     if (v == null || Number.isNaN(v)) { lost.push({ area: 'perf', p: max, msg: `${name}을 못 잼` }); return 0; }
@@ -52,6 +52,8 @@ export function perfScore({ lcp, cls, tbt, inp }) {
     if (inp <= 200) s += 3;
     else { const got = inp <= 500 ? 1 : 0; s += got; lost.push({ area: 'perf', p: 3 - got, msg: `INP(눌러서 반응까지) ${ms(inp)} (좋음 200ms 이하)` }); }
   }
+  // 첫 화면 가장 큰 그림(LCP)을 loading="lazy" 로 늦게 불러오면 LCP 가 늦어진다(web.dev lcp-lazy-loading: 중간값 13~15% 늦음)
+  if (lcpLazy && s > 0) { s -= 1; lost.push({ area: 'perf', p: 1, msg: '첫 화면 가장 큰 그림(LCP)에 loading="lazy" 가 있어 늦게 불러와요 — 첫 화면 그림은 lazy 를 빼고 fetchpriority="high"' }); }
   return { score: s, lost };
 }
 
@@ -76,7 +78,9 @@ export function headerScore(h) {
 
 export const PERF_RUNS = 5; // Lighthouse variability.md: 5번 잰 가운데 값이 1번보다 두 배 안정적
 export const median = xs => { const a = xs.filter(x => x != null && !Number.isNaN(x)).sort((p, q) => p - q); return a.length ? a[Math.floor((a.length - 1) / 2)] : null; };
-export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: median(vs.map(v => v && v.cls)), tbt: median(vs.map(v => v && v.tbt)), inp: median(vs.map(v => v && v.inp)), pressed: (vs.find(v => v && v.pressed) || {}).pressed || [] });
+export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: median(vs.map(v => v && v.cls)), tbt: median(vs.map(v => v && v.tbt)), inp: median(vs.map(v => v && v.inp)), pressed: (vs.find(v => v && v.pressed) || {}).pressed || [],
+  // LCP 요소가 lazy 로 불린 회차가 잰 회차의 절반을 넘으면 그렇다고 본다
+  lcpLazy: (() => { const r = vs.filter(v => v && v.lcpEl); return r.length > 0 && r.filter(v => v.lcpEl.lazy).length * 2 > r.length; })() });
 
 const scale = (v, from, to) => Math.round((v / from) * to * 10) / 10;
 
@@ -132,7 +136,7 @@ async function measurePage(browser, url) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.evaluateOnNewDocument(() => {
     window.__v = { lcp: null, cls: 0, tbt: 0, fcp: null };
-    try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__v.lcp = e.renderTime || e.loadTime || e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch {}
+    try { new PerformanceObserver(l => { for (const e of l.getEntries()) { window.__v.lcp = e.renderTime || e.loadTime || e.startTime; const el = e.element; window.__v.lcpEl = el ? { tag: el.tagName, lazy: el.tagName === 'IMG' && (el.getAttribute('loading') || '').toLowerCase() === 'lazy' } : null; } }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch {}
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__v.cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch {}
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') window.__v.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch {}
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (window.__v.fcp != null && e.startTime >= window.__v.fcp) window.__v.tbt += Math.max(0, e.duration - 50); }).observe({ type: 'longtask', buffered: true }); } catch {}

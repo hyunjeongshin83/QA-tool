@@ -43,3 +43,4 @@ C41,심화: 유지보수(누르기 동작 속성·정책),"정책이 막는 oncl
 C42,심화: 네트워크(미리 열기),"Google Fonts 면 fonts.gstatic.com preconnect+crossorigin, 미리 열기 4곳 이하, 자기 사이트 미리 열기 없음",auto,2점,DEEP-SCAN.md · https://web.dev/articles/preconnect-and-dns-prefetch
 C43,심화: 저장소(지속 저장),"JSON 으로 묶은 기록을 localStorage 에 쓰거나 IndexedDB 를 열면 navigator.storage.persist() 를 부름(주석 제외, sessionStorage 제외)",auto,1점,DEEP-SCAN.md · https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria
 C44,심화: 보안(meta 정책 위치),"헤더 정책이 없으면 meta CSP 앞에 실행되는 script·style·stylesheet/preload link 가 없음, meta 정책에 report-uri·frame-ancestors·sandbox 없음",auto,2점,DEEP-SCAN.md · https://w3c.github.io/webappsec-csp/
+C45,성능(LCP 그림 늦게 부르기),"LCP 요소가 img 이고 loading=lazy 인 회차가 5번 중 절반을 넘지 않음",auto,1점,SCORE-V3.md · https://web.dev/articles/lcp-lazy-loading

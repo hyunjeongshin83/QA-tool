@@ -48,7 +48,7 @@ import { median, medianVitals } from '../score_v3.mjs';
 test('성능은 세 번 잰 가운데 값', () => {
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([5, null, 1]), 1); // 짝수 개면 아래쪽 가운데
-  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300, inp: null, pressed: [] });
+  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300, inp: null, pressed: [], lcpLazy: false });
 });
 
 import { inpFromEntries, focusRules, safeLabel } from '../lib/interact.mjs';
@@ -104,4 +104,15 @@ test('v3.5 접근 가능한 인증: 붙여넣기 막힘·자동 채움 끔', () 
   assert.equal(authRules([]).length, 0); assert.equal(authRules(null).length, 0);
   const r = authRules([{ name: '비밀번호', pasteBlocked: true, autocompleteOff: false }]);
   assert.equal(r[0].id, 'accessible-auth'); assert.match(r[0].names[0], /붙여넣기 막힘/);
+});
+
+test('LCP 그림이 loading="lazy" 면 성능 1점(web.dev lcp-lazy-loading)', () => {
+  assert.equal(perfScore({ lcp: 2000, cls: 0.05, tbt: 100, lcpLazy: true }).score, 19);
+  assert.ok(perfScore({ lcp: 2000, cls: 0.05, tbt: 100, lcpLazy: true }).lost.some(x => /lazy/.test(x.msg)));
+  assert.equal(perfScore({ lcp: 2000, cls: 0.05, tbt: 100, lcpLazy: false }).score, 20);
+  // 다섯 번 중 셋이 lazy 면 그렇다고 봄, 하나면 아님, LCP 요소를 못 잡으면 아님
+  const v = lazy => ({ lcp: 1000, cls: 0, tbt: 0, lcpEl: { tag: 'IMG', lazy } });
+  assert.equal(medianVitals([v(true), v(true), v(true), v(false), v(false)]).lcpLazy, true);
+  assert.equal(medianVitals([v(true), v(false), v(false), v(false), v(false)]).lcpLazy, false);
+  assert.equal(medianVitals([{ lcp: 1000 }, { lcp: 1200 }]).lcpLazy, false);
 });
