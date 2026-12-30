@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings, persistFindings, metaCspOrderFindings } from '../lib/deep_rules.mjs';
+import { pinned, metaContents, referrerMetaValue, metaContent, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings, persistFindings, metaCspOrderFindings, sandboxEscapeFindings } from '../lib/deep_rules.mjs';
 
 test('리퍼러: 값 읽기와 판정', () => {
   assert.equal(metaContent('<head><meta name="referrer" content="unsafe-url"></head>', 'referrer'), 'unsafe-url');
@@ -193,4 +193,20 @@ test('metaCspOrderFindings: meta 정책 앞의 스크립트·스타일과 무시
   assert.deepEqual(metaCspOrderFindings(`<head><script>const m = '<body class="p">';</script>${csp}</head>`).before, ['쪽 안 스크립트']);
   // 본문의 meta 글자는 정책이 아니다
   assert.deepEqual(metaCspOrderFindings(`<head><script>go()</script></head><body>${csp}</body>`), { before: [], ignored: [] });
+});
+
+test('sandboxEscapeFindings: 같은 출처 iframe 에 allow-scripts + allow-same-origin', () => {
+  const u = 'https://a.example/p/';
+  assert.deepEqual(sandboxEscapeFindings('<iframe sandbox="allow-scripts allow-same-origin" srcdoc="<p>x</p>"></iframe>', u), { tags: 1, dyn: 0 });
+  assert.equal(sandboxEscapeFindings('<iframe sandbox="allow-scripts allow-same-origin" src="frame.html"></iframe>', u).tags, 1);
+  // 다른 출처 문서는 스스로 sandbox 를 못 뗀다
+  assert.equal(sandboxEscapeFindings('<iframe sandbox="allow-scripts allow-same-origin" src="https://b.example/x"></iframe>', u).tags, 0);
+  // 둘 중 하나만 있으면 괜찮다(우리 미리보기 틀)
+  assert.equal(sandboxEscapeFindings('<iframe sandbox="allow-scripts allow-forms" src="frame.html"></iframe>', u).tags, 0);
+  assert.equal(sandboxEscapeFindings('<iframe src="frame.html"></iframe>', u).tags, 0);
+  // template·주석 안은 빼고, 스크립트로 주는 것은 센다
+  assert.equal(sandboxEscapeFindings('<template><iframe sandbox="allow-scripts allow-same-origin"></iframe></template><!-- <iframe sandbox="allow-same-origin allow-scripts"> -->', u).tags, 0);
+  assert.equal(sandboxEscapeFindings('', u, ["f.setAttribute('sandbox', 'allow-scripts allow-same-origin')"]).dyn, 1);
+  assert.equal(sandboxEscapeFindings('<script>f.sandbox = "allow-same-origin allow-scripts allow-forms";</script>', u).dyn, 1);
+  assert.equal(sandboxEscapeFindings('', u, ["// f.setAttribute('sandbox', 'allow-scripts allow-same-origin')", "f.setAttribute('sandbox', 'allow-scripts allow-forms')"]).dyn, 0);
 });

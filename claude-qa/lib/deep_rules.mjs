@@ -297,3 +297,23 @@ export function metaCspOrderFindings(html) {
   const ignored = ['report-uri', 'frame-ancestors', 'sandbox'].filter(n => names.has(n));
   return { before, ignored };
 }
+
+// iframe sandbox 에 allow-scripts 와 allow-same-origin 을 함께 주면, 같은 출처 문서는 스스로 sandbox 를 떼어 낼 수 있다
+// (MDN <iframe>, 12/30 읽음: "strongly discouraged … no more secure than not using the sandbox attribute at all").
+// 같은 출처로 보는 것: src 없음·srcdoc·about:blank·같은 출처 주소. 스크립트에서 setAttribute('sandbox', …)·.sandbox = … 로 주는 것도 센다.
+export function sandboxEscapeFindings(html, pageUrl, scripts = []) {
+  const both = v => { const t = String(v || '').toLowerCase().split(/\s+/); return t.includes('allow-scripts') && t.includes('allow-same-origin'); };
+  const attrOf = (t, n) => { const m = t.match(new RegExp('\\s' + n + '(?:\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+)))?(?=[\\s>/])', 'i')); return m ? (m[2] ?? m[3] ?? m[4] ?? '') : null; };
+  let origin = ''; try { origin = new URL(pageUrl).origin; } catch {}
+  const sameOrigin = t => { const sd = attrOf(t, 'srcdoc'); if (sd !== null) return true; const src = (attrOf(t, 'src') || '').trim(); if (!src || /^about:blank$/i.test(src)) return true; try { return new URL(src, pageUrl).origin === origin; } catch { return false; } };
+  let tags = 0;
+  for (const m of stripInertHtml(html).matchAll(/<iframe\b[^>]*>/gi)) { const sb = attrOf(m[0], 'sandbox'); if (sb !== null && both(sb) && sameOrigin(m[0])) tags++; }
+  // 스크립트 글(쪽 안 <script> 와 같은 사이트 JS) — 주석은 빼고 본다
+  const texts = [...[...String(html || '').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]), ...scripts];
+  let dyn = 0;
+  for (const raw of texts) {
+    const js = String(raw || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+    for (const m of js.matchAll(/setAttribute\s*\(\s*['"`]sandbox['"`]\s*,\s*(['"`])([^'"`]*)\1|\.sandbox\s*=\s*(['"`])([^'"`]*)\3/g)) if (both(m[2] ?? m[4])) dyn++;
+  }
+  return { tags, dyn };
+}
