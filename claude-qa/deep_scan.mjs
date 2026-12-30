@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasHttpEquiv, hasMetaName } from './lib/html_head.mjs';
-import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings, persistFindings, metaCspOrderFindings } from './lib/deep_rules.mjs';
+import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings, persistFindings, metaCspOrderFindings, sandboxEscapeFindings } from './lib/deep_rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -160,6 +160,8 @@ async function scan(t) {
   }
   if (page.redirected) say(`주소가 한 번 넘어가요 → ${new URL(finalUrl).pathname}`);
 
+  { const se = sandboxEscapeFindings(html, finalUrl, fetched.filter(f => f.kind === 'js').map(f => f.text)); const n = se.tags + se.dyn;
+    if (n) lose('security', Math.min(2, n), `iframe sandbox 에 allow-scripts 와 allow-same-origin 을 함께 줘서 같은 출처 문서가 sandbox 를 스스로 뗄 수 있어요(${n}곳) — 둘 중 하나를 빼기`); }
   // ── 데이터 저장소 15점
   const found = [];
   // 진짜 키는 대문자·소문자·숫자가 섞여 있다. 소문자-하이픈 이름(css 클래스·주소 조각)은 빼고 센다
