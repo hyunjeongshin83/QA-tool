@@ -35,7 +35,7 @@ export function a11yScore(rules) {
 // v3.2: 위험하지 않은 단추를 실제로 눌러 INP 를 잰다(Event Timing). 잰 값이 있으면 TBT 3 + INP 3(500ms 이하는 web.dev 의 '개선 필요'라 절반).
 // 누를 단추가 없어 INP 를 못 재면 예전처럼 대리 지표 TBT 에 6점.
 // LCP·CLS·TBT 는 기준의 1.6배 안이면 절반(우리 선택). 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 잰다.
-export function perfScore({ lcp, cls, tbt, inp, lcpLazy }) {
+export function perfScore({ lcp, cls, tbt, inp, lcpLazy, domNodes }) {
   const lost = [];
   const part = (name, v, good, max, unit) => {
     if (v == null || Number.isNaN(v)) { lost.push({ area: 'perf', p: max, msg: `${name}을 못 잼` }); return 0; }
@@ -54,8 +54,14 @@ export function perfScore({ lcp, cls, tbt, inp, lcpLazy }) {
   }
   // 첫 화면 가장 큰 그림(LCP)을 loading="lazy" 로 늦게 불러오면 LCP 가 늦어진다(web.dev lcp-lazy-loading: 중간값 13~15% 늦음)
   if (lcpLazy && s > 0) { s -= 1; lost.push({ area: 'perf', p: 1, msg: '첫 화면 가장 큰 그림(LCP)에 loading="lazy" 가 있어 늦게 불러와요 — 첫 화면 그림은 lazy 를 빼고 fetchpriority="high"' }); }
+  // body 아래 요소가 너무 많으면 스타일·배치 계산이 늘어 느려진다(Lighthouse dom-size: 800개 넘으면 경고, 1,400개 넘으면 오류)
+  if (domNodes != null && domNodes > DOM_MAX && s > 0) { s -= 1; lost.push({ area: 'perf', p: 1, msg: `쪽 요소가 ${domNodes}개예요(권장 ${DOM_MAX}개 이하) — 숨긴 화면은 열 때 그리기` }); }
   return { score: s, lost };
 }
+
+export const DOM_MAX = 1400;
+// 쪽 안에서 돈다: body 아래 요소 수(Lighthouse 처럼 body 안만 셈)
+export function pageDomNodes() { return document.body ? document.body.getElementsByTagName('*').length + 1 : null; }
 
 // 보안: 심화 점검 보안(40점)을 14점으로 줄이고, OWASP Secure Headers 권장 헤더 4가지 6점을 더한다.
 // 이 헤더들은 응답 헤더로만 된다(<meta> 로는 안 됨). 호스팅이 헤더를 못 바꾸면 감점은 남고, 고칠 길을 적는다.
@@ -80,6 +86,7 @@ export const PERF_RUNS = 5; // Lighthouse variability.md: 5번 잰 가운데 값
 export const median = xs => { const a = xs.filter(x => x != null && !Number.isNaN(x)).sort((p, q) => p - q); return a.length ? a[Math.floor((a.length - 1) / 2)] : null; };
 export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: median(vs.map(v => v && v.cls)), tbt: median(vs.map(v => v && v.tbt)), inp: median(vs.map(v => v && v.inp)), pressed: (vs.find(v => v && v.pressed) || {}).pressed || [],
   // LCP 요소가 lazy 로 불린 회차가 잰 회차의 절반을 넘으면 그렇다고 본다
+  domNodes: median(vs.map(v => v && v.domNodes)),
   lcpLazy: (() => { const r = vs.filter(v => v && v.lcpEl); return r.length > 0 && r.filter(v => v.lcpEl.lazy).length * 2 > r.length; })() });
 
 const scale = (v, from, to) => Math.round((v / from) * to * 10) / 10;
@@ -150,6 +157,7 @@ async function measurePage(browser, url) {
     headers = resp ? resp.headers() : {};
     await new Promise(r => setTimeout(r, 5000));
     vitals = await page.evaluate(() => window.__v);
+    try { vitals.domNodes = await page.evaluate(pageDomNodes); } catch {}
     // INP: 위험하지 않은 단추를 눌러 본다. 그동안 GET 이 아닌 요청과 다른 사이트로 가는 요청은 막는다(아무것도 보내지 않음).
     try {
       const origin = new URL(page.url()).origin;

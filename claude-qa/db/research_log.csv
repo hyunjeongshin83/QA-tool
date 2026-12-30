@@ -36,3 +36,4 @@ date,app,source_url,finding,applies_to,proposal,status
 2026-12-30,공통,https://web.dev/articles/lcp-lazy-loading,"R35 첫 화면 가장 큰 그림(LCP)을 loading=lazy 로 두면 LCP 중간값 13~15% 늦음, 첫 화면 그림은 바로 불러오기",그림이 큰 쪽(홈페이지·츄구미),성능 1점,반영
 2026-12-30,공통,https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe,"R36 같은 출처 iframe 에 allow-scripts+allow-same-origin 을 함께 주면 sandbox 를 스스로 뗄 수 있음. 학생 코드를 미리 보여 주는 개발 창구 틀은 지금 둘 중 하나만 씀",학생 코드 미리보기(개발 창구 앱 만들기·C04·시험),심화 보안 2점,반영
 2026-12-30,공통,https://developer.chrome.com/docs/lighthouse/performance/uses-text-compression,"R37 JS·CSS 도 HTML 처럼 gzip·Brotli 로 보내야 함, 1.4KB 미만은 제외. 지금은 HTML 압축만 보고 있었음",모든 사이트(특히 GitHub Pages 밖: 츄구미),심화 네트워크 3점,반영
+2026-12-30,공통,https://developer.chrome.com/docs/lighthouse/performance/dom-size,"R38 body 아래 요소 1,400개 넘으면 오류(800개 경고). 큰 DOM 은 스타일·배치 계산과 메모리를 늘려 느려짐","모든 사이트(홈페이지 사본 1,897개)",성능 1점,반영
