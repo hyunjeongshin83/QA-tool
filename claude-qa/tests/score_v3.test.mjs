@@ -48,7 +48,7 @@ import { median, medianVitals } from '../score_v3.mjs';
 test('성능은 세 번 잰 가운데 값', () => {
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([5, null, 1]), 1); // 짝수 개면 아래쪽 가운데
-  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300, inp: null, pressed: [], domNodes: null, bigImgs: null, lcpLazy: false });
+  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300, inp: null, pressed: [], domNodes: null, bigImgs: null, oldFmt: null, lcpLazy: false });
 });
 
 import { inpFromEntries, focusRules, safeLabel } from '../lib/interact.mjs';
@@ -134,4 +134,12 @@ test('perfScore: 보이는 크기보다 큰 그림이 있으면 1점(Lighthouse 
   assert.match(r.lost[0].msg, /hero\.jpg\(3000x2000→390x260, 410KB/);
   assert.equal(perfScore({ ...base, bigImgs: [] }).score, 20);
   assert.deepEqual(medianVitals([{}, { bigImgs: [{ src: 'a' }] }]).bigImgs, [{ src: 'a' }]);
+});
+
+test('perfScore: WebP 로 8KiB 넘게 줄어드는 그림이 있으면 1점(Lighthouse modern-image-formats)', () => {
+  const base = { lcp: 1000, cls: 0, tbt: 0, inp: 100 };
+  const r = perfScore({ ...base, oldFmt: [{ src: 'a.png', kb: 120 }, { src: 'b.jpg', kb: 30 }] });
+  assert.equal(r.score, 19);
+  assert.match(r.lost[0].msg, /2개\(모두 150KB\): a\.png −120KB/);
+  assert.equal(perfScore({ ...base, oldFmt: [] }).score, 20);
 });

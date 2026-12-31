@@ -35,7 +35,7 @@ export function a11yScore(rules) {
 // v3.2: 위험하지 않은 단추를 실제로 눌러 INP 를 잰다(Event Timing). 잰 값이 있으면 TBT 3 + INP 3(500ms 이하는 web.dev 의 '개선 필요'라 절반).
 // 누를 단추가 없어 INP 를 못 재면 예전처럼 대리 지표 TBT 에 6점.
 // LCP·CLS·TBT 는 기준의 1.6배 안이면 절반(우리 선택). 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 잰다.
-export function perfScore({ lcp, cls, tbt, inp, lcpLazy, domNodes, bigImgs }) {
+export function perfScore({ lcp, cls, tbt, inp, lcpLazy, domNodes, bigImgs, oldFmt }) {
   const lost = [];
   const part = (name, v, good, max, unit) => {
     if (v == null || Number.isNaN(v)) { lost.push({ area: 'perf', p: max, msg: `${name}을 못 잼` }); return 0; }
@@ -58,7 +58,38 @@ export function perfScore({ lcp, cls, tbt, inp, lcpLazy, domNodes, bigImgs }) {
   if (domNodes != null && domNodes > DOM_MAX && s > 0) { s -= 1; lost.push({ area: 'perf', p: 1, msg: `쪽 요소가 ${domNodes}개예요(권장 ${DOM_MAX}개 이하) — 숨긴 화면은 열 때 그리기` }); }
   // 보이는 크기(× 화소 밀도)보다 훨씬 큰 그림을 받으면 4KiB 넘게 헛되이 받는다(Lighthouse uses-responsive-images)
   if (bigImgs && bigImgs.length && s > 0) { s -= 1; lost.push({ area: 'perf', p: 1, msg: `보이는 크기보다 큰 그림 ${bigImgs.length}개: ${bigImgs.slice(0, 2).map(b => `${b.src}(${b.nat}→${b.shown}, ${b.kb}KB 헛받음)`).join(' · ')} — 화면에 맞는 크기(srcset)로` }); }
+  // JPEG·PNG 를 WebP 로 바꾸면 8KiB 넘게 줄어드는 그림(Lighthouse modern-image-formats)
+  if (oldFmt && oldFmt.length && s > 0) { s -= 1; const kb = oldFmt.reduce((t, x) => t + x.kb, 0); lost.push({ area: 'perf', p: 1, msg: `WebP 로 바꾸면 줄어드는 그림 ${oldFmt.length}개(모두 ${kb}KB): ${oldFmt.slice(0, 2).map(b => `${b.src} −${b.kb}KB`).join(' · ')} — WebP·AVIF 로` }); }
   return { score: s, lost };
+}
+
+// 쪽 안에서 돈다: 같은 사이트 JPEG·PNG·BMP 를 캔버스로 WebP(품질 0.85)로 다시 만들어 줄어드는 양을 잰다.
+// 다른 사이트 그림은 캔버스로 읽을 수 없어 뺀다. 오래 걸리지 않게 20개·15초까지만.
+export async function pageOldFormatImages() {
+  const out = []; const t0 = Date.now(); const seen = new Set();
+  for (const i of document.images) {
+    if (out.length >= 20 || Date.now() - t0 > 15000) break;
+    if (!i.complete || !i.naturalWidth) continue;
+    const src = i.currentSrc || i.src; if (!src || seen.has(src)) continue; seen.add(src);
+    let u; try { u = new URL(src); } catch { continue; }
+    if (u.origin !== location.origin || !/\.(jpe?g|png|bmp)$/i.test(u.pathname)) continue;
+    const e = performance.getEntriesByName(src)[0]; const bytes = e ? (e.encodedBodySize || e.transferSize || 0) : 0; if (bytes < 8192) continue;
+    // 다시 받기·다시 만들기가 길어져도 15초를 넘지 않게, 남은 시간이 다 되면 그때까지 모은 것만 돌려준다
+    const left = 15000 - (Date.now() - t0); if (left <= 0) break;
+    const late = new Promise(r => setTimeout(() => r('late'), left));
+    try {
+      const t = new Image(); t.src = src;
+      if (await Promise.race([t.decode().then(() => 'ok'), late]) === 'late') break;
+      const c = document.createElement('canvas'); c.width = t.naturalWidth; c.height = t.naturalHeight;
+      c.getContext('2d').drawImage(t, 0, 0);
+      const blob = await Promise.race([new Promise(r => c.toBlob(r, 'image/webp', 0.85)), late]);
+      if (blob === 'late') break;
+      if (!blob || blob.type !== 'image/webp') continue;
+      const save = bytes - blob.size;
+      if (save > 8192) out.push({ src: u.pathname.split('/').pop().slice(0, 40), kb: Math.round(save / 1024) });
+    } catch { continue; }
+  }
+  return out.sort((a, b) => b.kb - a.kb);
 }
 
 // 쪽 안에서 돈다: 그림마다 받은 크기와 보이는 크기(× devicePixelRatio)를 견줘, 헛받은 양이 4KiB 넘는 것만 고른다
@@ -73,7 +104,7 @@ export async function pageBigImages() {
     // srcset 으로 고른 그림은 naturalWidth 가 밀도로 나뉜 값이라, 같은 파일을 srcset 없이 다시 읽어 실제 화소를 잰다
     let w = i.naturalWidth, h = i.naturalHeight;
     if (i.srcset || (i.parentElement && i.parentElement.tagName === 'PICTURE')) {
-      try { const t = new Image(); t.src = src; await t.decode(); w = t.naturalWidth; h = t.naturalHeight; } catch { continue; }
+      try { const t = new Image(); t.src = src; const ok = await Promise.race([t.decode().then(() => true), new Promise(r => setTimeout(() => r(false), 5000))]); if (!ok) continue; w = t.naturalWidth; h = t.naturalHeight; } catch { continue; }
     }
     const have = w * h;
     const need = Math.min(have, Math.ceil(r.width * d) * Math.ceil(r.height * d)); if (have <= need) continue;
@@ -113,6 +144,7 @@ export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: 
   // LCP 요소가 lazy 로 불린 회차가 잰 회차의 절반을 넘으면 그렇다고 본다
   domNodes: median(vs.map(v => v && v.domNodes)),
   bigImgs: (vs.find(v => v && v.bigImgs) || {}).bigImgs || null,
+  oldFmt: (vs.find(v => v && v.oldFmt) || {}).oldFmt || null,
   lcpLazy: (() => { const r = vs.filter(v => v && v.lcpEl); return r.length > 0 && r.filter(v => v.lcpEl.lazy).length * 2 > r.length; })() });
 
 const scale = (v, from, to) => Math.round((v / from) * to * 10) / 10;
@@ -185,6 +217,7 @@ async function measurePage(browser, url) {
     vitals = await page.evaluate(() => window.__v);
     try { vitals.domNodes = await page.evaluate(pageDomNodes); } catch {}
     try { vitals.bigImgs = await page.evaluate(pageBigImages); } catch {}
+    try { vitals.oldFmt = await page.evaluate(pageOldFormatImages); } catch {}
     // INP: 위험하지 않은 단추를 눌러 본다. 그동안 GET 이 아닌 요청과 다른 사이트로 가는 요청은 막는다(아무것도 보내지 않음).
     try {
       const origin = new URL(page.url()).origin;
