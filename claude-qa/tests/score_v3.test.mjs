@@ -164,3 +164,14 @@ test('LCP 그림 발견: fetchpriority 없거나 처음 HTML 에 없으면 1점(
   // 다섯 번 중 한 번만 그림이면 감점하지 않음
   assert.deepEqual(medianVitals([img(false, true), { lcpEl: { tag: 'H1' } }, { lcpEl: { tag: 'H1' } }, { lcpEl: { tag: 'H1' } }, { lcpEl: { tag: 'H1' } }]).lcpFind, []);
 });
+
+test('뒤로 가기 캐시: 쪽이 고칠 수 있는 까닭만 세고 1점(Lighthouse bf-cache)', async () => {
+  const { bfReasons } = await import('../score_v3.mjs');
+  const ev = { notRestoredExplanations: [{ type: 'PageSupportNeeded', reason: 'UnloadHandlerExistsInMainFrame' }, { type: 'Circumstantial', reason: 'BackForwardCacheDisabled' }, { type: 'SupportPending', reason: 'WebSocket' }] };
+  assert.deepEqual(bfReasons(ev), ['UnloadHandlerExistsInMainFrame']);
+  assert.deepEqual(bfReasons(null), []);
+  const base = { lcp: 1000, cls: 0, tbt: 0, inp: 100 };
+  const r = perfScore({ ...base, bfBlock: ['UnloadHandlerExistsInMainFrame'] });
+  assert.equal(r.score, 19); assert.match(r.lost[0].msg, /UnloadHandlerExistsInMainFrame/);
+  assert.equal(perfScore({ ...base, bfBlock: [] }).score, 20);
+});
