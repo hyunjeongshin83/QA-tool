@@ -48,7 +48,7 @@ import { median, medianVitals } from '../score_v3.mjs';
 test('성능은 세 번 잰 가운데 값', () => {
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([5, null, 1]), 1); // 짝수 개면 아래쪽 가운데
-  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300, inp: null, pressed: [], domNodes: null, lcpLazy: false });
+  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300, inp: null, pressed: [], domNodes: null, bigImgs: null, lcpLazy: false });
 });
 
 import { inpFromEntries, focusRules, safeLabel } from '../lib/interact.mjs';
@@ -125,4 +125,13 @@ test('perfScore: 쪽 요소가 1,400개를 넘으면 1점(Lighthouse dom-size)',
   assert.match(big.lost[0].msg, /2500개/);
   assert.equal(perfScore({ ...base, domNodes: 1400 }).score, 20);
   assert.equal(medianVitals([{ domNodes: 900 }, { domNodes: 2000 }, { domNodes: 2100 }]).domNodes, 2000);
+});
+
+test('perfScore: 보이는 크기보다 큰 그림이 있으면 1점(Lighthouse uses-responsive-images)', () => {
+  const base = { lcp: 1000, cls: 0, tbt: 0, inp: 100 };
+  const r = perfScore({ ...base, bigImgs: [{ src: 'hero.jpg', nat: '3000x2000', shown: '390x260', kb: 410 }] });
+  assert.equal(r.score, 19);
+  assert.match(r.lost[0].msg, /hero\.jpg\(3000x2000→390x260, 410KB/);
+  assert.equal(perfScore({ ...base, bigImgs: [] }).score, 20);
+  assert.deepEqual(medianVitals([{}, { bigImgs: [{ src: 'a' }] }]).bigImgs, [{ src: 'a' }]);
 });
