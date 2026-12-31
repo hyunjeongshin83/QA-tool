@@ -74,11 +74,16 @@ export async function pageOldFormatImages() {
     let u; try { u = new URL(src); } catch { continue; }
     if (u.origin !== location.origin || !/\.(jpe?g|png|bmp)$/i.test(u.pathname)) continue;
     const e = performance.getEntriesByName(src)[0]; const bytes = e ? (e.encodedBodySize || e.transferSize || 0) : 0; if (bytes < 8192) continue;
+    // 다시 받기·다시 만들기가 길어져도 15초를 넘지 않게, 남은 시간이 다 되면 그때까지 모은 것만 돌려준다
+    const left = 15000 - (Date.now() - t0); if (left <= 0) break;
+    const late = new Promise(r => setTimeout(() => r('late'), left));
     try {
-      const t = new Image(); t.src = src; await t.decode();
+      const t = new Image(); t.src = src;
+      if (await Promise.race([t.decode().then(() => 'ok'), late]) === 'late') break;
       const c = document.createElement('canvas'); c.width = t.naturalWidth; c.height = t.naturalHeight;
       c.getContext('2d').drawImage(t, 0, 0);
-      const blob = await new Promise(r => c.toBlob(r, 'image/webp', 0.85));
+      const blob = await Promise.race([new Promise(r => c.toBlob(r, 'image/webp', 0.85)), late]);
+      if (blob === 'late') break;
       if (!blob || blob.type !== 'image/webp') continue;
       const save = bytes - blob.size;
       if (save > 8192) out.push({ src: u.pathname.split('/').pop().slice(0, 40), kb: Math.round(save / 1024) });
@@ -99,7 +104,7 @@ export async function pageBigImages() {
     // srcset 으로 고른 그림은 naturalWidth 가 밀도로 나뉜 값이라, 같은 파일을 srcset 없이 다시 읽어 실제 화소를 잰다
     let w = i.naturalWidth, h = i.naturalHeight;
     if (i.srcset || (i.parentElement && i.parentElement.tagName === 'PICTURE')) {
-      try { const t = new Image(); t.src = src; await t.decode(); w = t.naturalWidth; h = t.naturalHeight; } catch { continue; }
+      try { const t = new Image(); t.src = src; const ok = await Promise.race([t.decode().then(() => true), new Promise(r => setTimeout(() => r(false), 5000))]); if (!ok) continue; w = t.naturalWidth; h = t.naturalHeight; } catch { continue; }
     }
     const have = w * h;
     const need = Math.min(have, Math.ceil(r.width * d) * Math.ceil(r.height * d)); if (have <= need) continue;
