@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { stripInertHtml } from './lib/deep_rules.mjs';
 import { RISKY, inpFromEntries, pageCollectTargets, pageFocusCheck, focusRules, pageReflowCheck, SPACING_CSS, pageClipScan, newlyClipped, layoutRules, pageMotionScan, motionRules, pageAuthCheck, authRules, pageLoginOpeners } from './lib/interact.mjs';
 
 export const RUBRIC = 'v3.6'; // v3.1: 한글 글꼴(Noto CJK)·성능 세 번 잰 가운데 값. v3.2: 단추를 눌러 INP 재기 + Tab 초점 가림·보임(WCAG 2.2). v3.3: 320px 리플로(1.4.10)·글자 간격(1.4.12). v3.4: 움직임 줄이기에서도 도는 움직임(2.2.2). v3.5: 비밀번호 칸 붙여넣기·자동 채움(3.3.8). v3.6: 단추로 여는 로그인 창까지
@@ -117,12 +118,23 @@ export async function pageBigImages() {
   return out.sort((a, b) => b.kb - a.kb);
 }
 
-// LCP 그림 주소(파일 이름)가 처음 받은 HTML 안에 있는지. 주소를 모르면 판단하지 않는다(null).
-export function lcpInHtml(url, html) {
+// LCP 그림 주소가 처음 받은 HTML 의 실제 그림 표시(<img src/srcset>, <source srcset>, <link rel=preload as=image href/imagesrcset>)에 있는지.
+// 스크립트·JSON·주석·template 안에만 있으면 브라우저가 미리 찾지 못하므로 없는 것으로 본다. 주소를 모르면 판단하지 않는다(null).
+export function lcpInHtml(url, html, pageUrl) {
   if (!url || !html) return null;
-  let name = ''; try { name = decodeURIComponent(new URL(url).pathname.split('/').pop() || ''); } catch { return null; }
-  if (!name) return null;
-  return html.includes(name) || html.includes(encodeURIComponent(name));
+  let want; try { want = new URL(url); } catch { return null; }
+  const h = stripInertHtml(html).replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
+  const attr = (t, n) => { const m = t.match(new RegExp('\\s' + n + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i')); return m ? (m[2] ?? m[3] ?? m[4] ?? '') : null; };
+  const urls = [];
+  const fromSet = v => (v || '').split(',').map(x => x.trim().split(/\s+/)[0]).filter(Boolean);
+  for (const [t] of h.matchAll(/<img\b[^>]*>/gi)) { const a = attr(t, 'src'); if (a) urls.push(a); urls.push(...fromSet(attr(t, 'srcset'))); }
+  for (const [t] of h.matchAll(/<source\b[^>]*>/gi)) urls.push(...fromSet(attr(t, 'srcset')));
+  for (const [t] of h.matchAll(/<link\b[^>]*>/gi)) {
+    if (!/(^|\s)preload(\s|$)/i.test(attr(t, 'rel') || '') || (attr(t, 'as') || '').toLowerCase() !== 'image') continue;
+    const a = attr(t, 'href'); if (a) urls.push(a); urls.push(...fromSet(attr(t, 'imagesrcset')));
+  }
+  const base = pageUrl || url;
+  return urls.some(u => { try { const x = new URL(u.replace(/&amp;/g, '&'), base); return x.origin === want.origin && x.pathname === want.pathname; } catch { return false; } });
 }
 
 export const DOM_MAX = 1400;
@@ -155,9 +167,10 @@ export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: 
   domNodes: median(vs.map(v => v && v.domNodes)),
   bigImgs: (vs.find(v => v && v.bigImgs) || {}).bigImgs || null,
   oldFmt: (vs.find(v => v && v.oldFmt) || {}).oldFmt || null,
-  lcpFind: (() => { const r = vs.filter(v => v && v.lcpEl && v.lcpEl.tag === 'IMG' && !v.lcpEl.lazy); if (!r.length) return null; const out = [];
-    if (r.filter(v => v.lcpEl.high === false).length * 2 > r.length) out.push('fetchpriority="high" 가 없어요');
-    if (r.filter(v => v.lcpEl.inHtml === false).length * 2 > r.length) out.push('처음 받은 HTML 에 그림 주소가 없어요(스크립트가 나중에 넣음) — <img> 나 preload 로');
+  // 분모는 LCP 를 잰 모든 회차(그림이 아닌 회차도 넣음), 분자만 그림·lazy 아님·문제 있음으로 센다
+  lcpFind: (() => { const all = vs.filter(v => v && v.lcpEl); const r = all.filter(v => v.lcpEl.tag === 'IMG' && !v.lcpEl.lazy); if (!r.length) return null; const out = [];
+    if (r.filter(v => v.lcpEl.high === false).length * 2 > all.length) out.push('fetchpriority="high" 가 없어요');
+    if (r.filter(v => v.lcpEl.inHtml === false).length * 2 > all.length) out.push('처음 받은 HTML 에 그림 주소가 없어요(스크립트가 나중에 넣음) — <img> 나 preload 로');
     return out; })(),
   lcpLazy: (() => { const r = vs.filter(v => v && v.lcpEl); return r.length > 0 && r.filter(v => v.lcpEl.lazy).length * 2 > r.length; })() });
 
@@ -231,7 +244,7 @@ async function measurePage(browser, url) {
     await new Promise(r => setTimeout(r, 5000));
     vitals = await page.evaluate(() => window.__v);
     // LCP 그림 주소가 처음 받은 HTML 에 있는지(스크립트가 나중에 넣으면 늦게 발견됨)
-    try { if (vitals && vitals.lcpEl && vitals.lcpEl.tag === 'IMG') vitals.lcpEl.inHtml = lcpInHtml(vitals.lcpEl.url, firstHtml); } catch {}
+    try { if (vitals && vitals.lcpEl && vitals.lcpEl.tag === 'IMG') vitals.lcpEl.inHtml = lcpInHtml(vitals.lcpEl.url, firstHtml, resp && resp.url()); } catch {}
     try { vitals.domNodes = await page.evaluate(pageDomNodes); } catch {}
     try { vitals.bigImgs = await page.evaluate(pageBigImages); } catch {}
     try { vitals.oldFmt = await page.evaluate(pageOldFormatImages); } catch {}

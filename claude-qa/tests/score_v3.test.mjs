@@ -154,7 +154,13 @@ test('LCP 그림 발견: fetchpriority 없거나 처음 HTML 에 없으면 1점(
   assert.equal(perfScore({ ...base, lcpLazy: true, lcpFind: m.lcpFind }).score, 19);
   assert.deepEqual(medianVitals([img(true, true)]).lcpFind, []);
   assert.equal(medianVitals([{ lcpEl: { tag: 'H1' } }]).lcpFind, null);
-  assert.equal(lcpInHtml('https://a.b/img/hero.webp', '<img src="img/hero.webp">'), true);
+  assert.equal(lcpInHtml('https://a.b/img/hero.webp', '<img src="img/hero.webp">', 'https://a.b/'), true);
   assert.equal(lcpInHtml('https://a.b/img/hero.webp', '<div id=app></div>'), false);
   assert.equal(lcpInHtml('', 'x'), null);
+  // 스크립트 안에만 있으면 발견 못 함
+  assert.equal(lcpInHtml('https://a.b/hero.webp', '<div id=app></div><script>i.src="/hero.webp"</script>'), false);
+  assert.equal(lcpInHtml('https://a.b/hero.webp', '<link rel="preload" as="image" href="/hero.webp">', 'https://a.b/'), true);
+  assert.equal(lcpInHtml('https://a.b/s/hero.webp', '<img srcset="/s/hero-1.webp 1x, /s/hero.webp 2x">', 'https://a.b/'), true);
+  // 다섯 번 중 한 번만 그림이면 감점하지 않음
+  assert.deepEqual(medianVitals([img(false, true), { lcpEl: { tag: 'H1' } }, { lcpEl: { tag: 'H1' } }, { lcpEl: { tag: 'H1' } }, { lcpEl: { tag: 'H1' } }]).lcpFind, []);
 });
