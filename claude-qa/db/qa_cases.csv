@@ -50,3 +50,4 @@ C48,성능: 쪽 요소 수,"휴대폰 폭으로 연 뒤 body 아래 요소 수 5
 C49,성능: 그림 크기,"휴대폰 폭·화소 밀도 2로 연 뒤 그림마다 헛받은 양이 4KiB 이하",auto,1점,SCORE-V3.md · https://developer.chrome.com/docs/lighthouse/performance/uses-responsive-images
 C50,성능: 그림 형식,"같은 사이트 JPEG·PNG·BMP 를 WebP(0.85)로 바꿔도 8KiB 넘게 줄지 않음",auto,1점,SCORE-V3.md · https://developer.chrome.com/docs/lighthouse/performance/uses-webp-images
 C51,성능: LCP 그림 발견,"LCP 그림에 fetchpriority=high(그림이나 preload)가 있고 처음 받은 HTML 에 그 주소가 있음",auto,1점(lazy 와 합쳐),SCORE-V3.md · https://developer.chrome.com/docs/performance/insights/lcp-discovery
+C52,성능: 뒤로 가기 캐시,"열고 다른 쪽(chrome://terms)으로 갔다 뒤로 오면 bfcache 로 되살아남(쪽이 고칠 까닭 없음)",auto,1점,SCORE-V3.md · https://developer.chrome.com/docs/lighthouse/performance/bf-cache

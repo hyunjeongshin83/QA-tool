@@ -36,7 +36,7 @@ export function a11yScore(rules) {
 // v3.2: 위험하지 않은 단추를 실제로 눌러 INP 를 잰다(Event Timing). 잰 값이 있으면 TBT 3 + INP 3(500ms 이하는 web.dev 의 '개선 필요'라 절반).
 // 누를 단추가 없어 INP 를 못 재면 예전처럼 대리 지표 TBT 에 6점.
 // LCP·CLS·TBT 는 기준의 1.6배 안이면 절반(우리 선택). 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 잰다.
-export function perfScore({ lcp, cls, tbt, inp, lcpLazy, lcpFind, domNodes, bigImgs, oldFmt }) {
+export function perfScore({ lcp, cls, tbt, inp, lcpLazy, lcpFind, domNodes, bigImgs, oldFmt, bfBlock }) {
   const lost = [];
   const part = (name, v, good, max, unit) => {
     if (v == null || Number.isNaN(v)) { lost.push({ area: 'perf', p: max, msg: `${name}을 못 잼` }); return 0; }
@@ -63,7 +63,16 @@ export function perfScore({ lcp, cls, tbt, inp, lcpLazy, lcpFind, domNodes, bigI
   if (bigImgs && bigImgs.length && s > 0) { s -= 1; lost.push({ area: 'perf', p: 1, msg: `보이는 크기보다 큰 그림 ${bigImgs.length}개: ${bigImgs.slice(0, 2).map(b => `${b.src}(${b.nat}→${b.shown}, ${b.kb}KB 헛받음)`).join(' · ')} — 화면에 맞는 크기(srcset)로` }); }
   // JPEG·PNG 를 WebP 로 바꾸면 8KiB 넘게 줄어드는 그림(Lighthouse modern-image-formats)
   if (oldFmt && oldFmt.length && s > 0) { s -= 1; const kb = oldFmt.reduce((t, x) => t + x.kb, 0); lost.push({ area: 'perf', p: 1, msg: `WebP 로 바꾸면 줄어드는 그림 ${oldFmt.length}개(모두 ${kb}KB): ${oldFmt.slice(0, 2).map(b => `${b.src} −${b.kb}KB`).join(' · ')} — WebP·AVIF 로` }); }
+  // 뒤로 가기 캐시(bfcache)를 막는 쪽은 뒤로·앞으로 갈 때 다시 불러온다(Lighthouse bf-cache). 쪽이 고칠 수 있는 까닭만 센다.
+  if (bfBlock && bfBlock.length && s > 0) { s -= 1; lost.push({ area: 'perf', p: 1, msg: `뒤로 가기 캐시를 못 써요: ${bfBlock.slice(0, 3).join(' · ')} — 뒤로 갈 때 다시 불러옴` }); }
   return { score: s, lost };
+}
+
+// 뒤로 가기 캐시 시험: 쪽을 연 뒤 다른 쪽(chrome://terms)으로 갔다가 뒤로 와서, 캐시를 못 쓴 까닭을 받는다(Lighthouse 와 같은 방법).
+// 쪽이 고칠 수 있는 까닭(PageSupportNeeded)만 돌려준다. 시험을 못 했으면 null.
+export function bfReasons(ev) {
+  if (!ev) return [];
+  return (ev.notRestoredExplanations || []).filter(x => x.type === 'PageSupportNeeded').map(x => x.reason);
 }
 
 // 쪽 안에서 돈다: 같은 사이트 JPEG·PNG·BMP 를 캔버스로 WebP(품질 0.85)로 다시 만들어 줄어드는 양을 잰다.
@@ -292,6 +301,20 @@ async function runAxe(browser, url, vp, AXE) {
   } catch (e) { return null; } finally { await page.close(); }
 }
 
+async function runBfcache(browser, url) {
+  const page = await browser.newPage();
+  try {
+    const cdp = await page.createCDPSession(); await cdp.send('Page.enable');
+    let ev = null; cdp.on('Page.backForwardCacheNotUsed', e => { ev = e; });
+    await page.goto(mapUrl(url), { waitUntil: 'load', timeout: 45000 });
+    await new Promise(r => setTimeout(r, 1500));
+    await page.goto('chrome://terms', { waitUntil: 'load', timeout: 15000 });
+    await page.goBack({ waitUntil: 'load', timeout: 30000 });
+    await new Promise(r => setTimeout(r, 1500));
+    return bfReasons(ev);
+  } catch (e) { return null; } finally { await page.close(); }
+}
+
 // Tab 으로 돌며 초점이 모두 가리는 곳(WCAG 2.2 2.4.11)·초점이 안 보이는 곳(2.4.7)을 찾는다. PC 폭에서, 최대 40번.
 async function runFocus(browser, url) {
   const page = await browser.newPage();
@@ -383,6 +406,7 @@ async function main() {
     const tries = []; for (let k = 0; k < PERF_RUNS; k++) tries.push(await measurePage(browser, t.url));
     const okTries = tries.filter(x => !x.err);
     const m = okTries.length ? { headers: okTries[0].headers, vitals: medianVitals(okTries.map(x => x.vitals)), err: '' } : tries[0];
+    if (!m.err && m.vitals) { const bf = await runBfcache(browser, t.url); if (bf) m.vitals.bfBlock = bf; }
     const rules = {};
     let axeOk = true;
     for (const vp of [390, 1366]) { const r = await runAxe(browser, t.url, vp, AXE); if (!r) { axeOk = false; continue; } for (const v of r) rules[v.id] = rules[v.id] ? { ...v, nodes: Math.max(rules[v.id].nodes, v.nodes) } : v; }
