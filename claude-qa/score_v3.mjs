@@ -35,7 +35,7 @@ export function a11yScore(rules) {
 // v3.2: 위험하지 않은 단추를 실제로 눌러 INP 를 잰다(Event Timing). 잰 값이 있으면 TBT 3 + INP 3(500ms 이하는 web.dev 의 '개선 필요'라 절반).
 // 누를 단추가 없어 INP 를 못 재면 예전처럼 대리 지표 TBT 에 6점.
 // LCP·CLS·TBT 는 기준의 1.6배 안이면 절반(우리 선택). 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 잰다.
-export function perfScore({ lcp, cls, tbt, inp, lcpLazy, domNodes, bigImgs, oldFmt }) {
+export function perfScore({ lcp, cls, tbt, inp, lcpLazy, lcpFind, domNodes, bigImgs, oldFmt }) {
   const lost = [];
   const part = (name, v, good, max, unit) => {
     if (v == null || Number.isNaN(v)) { lost.push({ area: 'perf', p: max, msg: `${name}을 못 잼` }); return 0; }
@@ -54,6 +54,8 @@ export function perfScore({ lcp, cls, tbt, inp, lcpLazy, domNodes, bigImgs, oldF
   }
   // 첫 화면 가장 큰 그림(LCP)을 loading="lazy" 로 늦게 불러오면 LCP 가 늦어진다(web.dev lcp-lazy-loading: 중간값 13~15% 늦음)
   if (lcpLazy && s > 0) { s -= 1; lost.push({ area: 'perf', p: 1, msg: '첫 화면 가장 큰 그림(LCP)에 loading="lazy" 가 있어 늦게 불러와요 — 첫 화면 그림은 lazy 를 빼고 fetchpriority="high"' }); }
+  // LCP 그림 발견(Chrome LCP request discovery): fetchpriority=high 이고, 처음 HTML 에서 찾을 수 있어야 한다. lazy 와 합쳐 1점까지.
+  else if (lcpFind && lcpFind.length && s > 0) { s -= 1; lost.push({ area: 'perf', p: 1, msg: `첫 화면 가장 큰 그림(LCP)이 늦게 발견돼요: ${lcpFind.join(' · ')}` }); }
   // body 아래 요소가 너무 많으면 스타일·배치 계산이 늘어 느려진다(Lighthouse dom-size: 800개 넘으면 경고, 1,400개 넘으면 오류)
   if (domNodes != null && domNodes > DOM_MAX && s > 0) { s -= 1; lost.push({ area: 'perf', p: 1, msg: `쪽 요소가 ${domNodes}개예요(권장 ${DOM_MAX}개 이하) — 숨긴 화면은 열 때 그리기` }); }
   // 보이는 크기(× 화소 밀도)보다 훨씬 큰 그림을 받으면 4KiB 넘게 헛되이 받는다(Lighthouse uses-responsive-images)
@@ -115,6 +117,14 @@ export async function pageBigImages() {
   return out.sort((a, b) => b.kb - a.kb);
 }
 
+// LCP 그림 주소(파일 이름)가 처음 받은 HTML 안에 있는지. 주소를 모르면 판단하지 않는다(null).
+export function lcpInHtml(url, html) {
+  if (!url || !html) return null;
+  let name = ''; try { name = decodeURIComponent(new URL(url).pathname.split('/').pop() || ''); } catch { return null; }
+  if (!name) return null;
+  return html.includes(name) || html.includes(encodeURIComponent(name));
+}
+
 export const DOM_MAX = 1400;
 // 쪽 안에서 돈다: body 아래 요소 수(Lighthouse 처럼 body 안만 셈)
 export function pageDomNodes() { return document.body ? document.body.getElementsByTagName('*').length + 1 : null; }
@@ -145,6 +155,10 @@ export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: 
   domNodes: median(vs.map(v => v && v.domNodes)),
   bigImgs: (vs.find(v => v && v.bigImgs) || {}).bigImgs || null,
   oldFmt: (vs.find(v => v && v.oldFmt) || {}).oldFmt || null,
+  lcpFind: (() => { const r = vs.filter(v => v && v.lcpEl && v.lcpEl.tag === 'IMG' && !v.lcpEl.lazy); if (!r.length) return null; const out = [];
+    if (r.filter(v => v.lcpEl.high === false).length * 2 > r.length) out.push('fetchpriority="high" 가 없어요');
+    if (r.filter(v => v.lcpEl.inHtml === false).length * 2 > r.length) out.push('처음 받은 HTML 에 그림 주소가 없어요(스크립트가 나중에 넣음) — <img> 나 preload 로');
+    return out; })(),
   lcpLazy: (() => { const r = vs.filter(v => v && v.lcpEl); return r.length > 0 && r.filter(v => v.lcpEl.lazy).length * 2 > r.length; })() });
 
 const scale = (v, from, to) => Math.round((v / from) * to * 10) / 10;
@@ -201,7 +215,7 @@ async function measurePage(browser, url) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.evaluateOnNewDocument(() => {
     window.__v = { lcp: null, cls: 0, tbt: 0, fcp: null };
-    try { new PerformanceObserver(l => { for (const e of l.getEntries()) { window.__v.lcp = e.renderTime || e.loadTime || e.startTime; const el = e.element; window.__v.lcpEl = el ? { tag: el.tagName, lazy: el.tagName === 'IMG' && (el.getAttribute('loading') || '').toLowerCase() === 'lazy' } : null; } }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch {}
+    try { new PerformanceObserver(l => { for (const e of l.getEntries()) { window.__v.lcp = e.renderTime || e.loadTime || e.startTime; const el = e.element; window.__v.lcpEl = el ? { tag: el.tagName, lazy: el.tagName === 'IMG' && (el.getAttribute('loading') || '').toLowerCase() === 'lazy', url: e.url || '', high: el.tagName === 'IMG' && ((el.getAttribute('fetchpriority') || '').toLowerCase() === 'high' || [...document.querySelectorAll('link[rel~="preload"][as="image"]')].some(l => (l.getAttribute('fetchpriority') || '').toLowerCase() === 'high' && (l.href === e.url || (l.imageSrcset || '').includes((e.url || '').split('/').pop() || '\u0000')))) } : null; } }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch {}
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__v.cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch {}
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') window.__v.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch {}
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (window.__v.fcp != null && e.startTime >= window.__v.fcp) window.__v.tbt += Math.max(0, e.duration - 50); }).observe({ type: 'longtask', buffered: true }); } catch {}
@@ -213,8 +227,11 @@ async function measurePage(browser, url) {
   try {
     const resp = await page.goto(mapUrl(url), { waitUntil: 'load', timeout: 60000 });
     headers = resp ? resp.headers() : {};
+    let firstHtml = ''; try { firstHtml = resp ? await resp.text() : ''; } catch {}
     await new Promise(r => setTimeout(r, 5000));
     vitals = await page.evaluate(() => window.__v);
+    // LCP 그림 주소가 처음 받은 HTML 에 있는지(스크립트가 나중에 넣으면 늦게 발견됨)
+    try { if (vitals && vitals.lcpEl && vitals.lcpEl.tag === 'IMG') vitals.lcpEl.inHtml = lcpInHtml(vitals.lcpEl.url, firstHtml); } catch {}
     try { vitals.domNodes = await page.evaluate(pageDomNodes); } catch {}
     try { vitals.bigImgs = await page.evaluate(pageBigImages); } catch {}
     try { vitals.oldFmt = await page.evaluate(pageOldFormatImages); } catch {}
