@@ -47,3 +47,4 @@ C45,성능(LCP 그림 늦게 부르기),"LCP 요소가 img 이고 loading=lazy �
 C46,심화: 보안(iframe sandbox),"같은 출처 iframe(src 없음·srcdoc·같은 출처) 과 스크립트로 주는 sandbox 값에 allow-scripts 와 allow-same-origin 이 함께 없음",auto,2점,DEEP-SCAN.md · https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe
 C47,심화: 네트워크(JS·CSS 압축),"1.4KB 넘는 같은 사이트 JS·CSS 응답에 content-encoding gzip·br·zstd 가 있음",auto,3점,DEEP-SCAN.md · https://developer.chrome.com/docs/lighthouse/performance/uses-text-compression
 C48,성능: 쪽 요소 수,"휴대폰 폭으로 연 뒤 body 아래 요소 수 5번 가운데 값이 1,400개 이하",auto,1점,SCORE-V3.md · https://developer.chrome.com/docs/lighthouse/performance/dom-size
+C49,성능: 그림 크기,"휴대폰 폭·화소 밀도 2로 연 뒤 그림마다 헛받은 양이 4KiB 이하",auto,1점,SCORE-V3.md · https://developer.chrome.com/docs/lighthouse/performance/uses-responsive-images

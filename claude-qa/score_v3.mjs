@@ -35,7 +35,7 @@ export function a11yScore(rules) {
 // v3.2: 위험하지 않은 단추를 실제로 눌러 INP 를 잰다(Event Timing). 잰 값이 있으면 TBT 3 + INP 3(500ms 이하는 web.dev 의 '개선 필요'라 절반).
 // 누를 단추가 없어 INP 를 못 재면 예전처럼 대리 지표 TBT 에 6점.
 // LCP·CLS·TBT 는 기준의 1.6배 안이면 절반(우리 선택). 휴대폰 폭·CPU 4배 느리게·느린 4G 가정에서 잰다.
-export function perfScore({ lcp, cls, tbt, inp, lcpLazy, domNodes }) {
+export function perfScore({ lcp, cls, tbt, inp, lcpLazy, domNodes, bigImgs }) {
   const lost = [];
   const part = (name, v, good, max, unit) => {
     if (v == null || Number.isNaN(v)) { lost.push({ area: 'perf', p: max, msg: `${name}을 못 잼` }); return 0; }
@@ -56,7 +56,25 @@ export function perfScore({ lcp, cls, tbt, inp, lcpLazy, domNodes }) {
   if (lcpLazy && s > 0) { s -= 1; lost.push({ area: 'perf', p: 1, msg: '첫 화면 가장 큰 그림(LCP)에 loading="lazy" 가 있어 늦게 불러와요 — 첫 화면 그림은 lazy 를 빼고 fetchpriority="high"' }); }
   // body 아래 요소가 너무 많으면 스타일·배치 계산이 늘어 느려진다(Lighthouse dom-size: 800개 넘으면 경고, 1,400개 넘으면 오류)
   if (domNodes != null && domNodes > DOM_MAX && s > 0) { s -= 1; lost.push({ area: 'perf', p: 1, msg: `쪽 요소가 ${domNodes}개예요(권장 ${DOM_MAX}개 이하) — 숨긴 화면은 열 때 그리기` }); }
+  // 보이는 크기(× 화소 밀도)보다 훨씬 큰 그림을 받으면 4KiB 넘게 헛되이 받는다(Lighthouse uses-responsive-images)
+  if (bigImgs && bigImgs.length && s > 0) { s -= 1; lost.push({ area: 'perf', p: 1, msg: `보이는 크기보다 큰 그림 ${bigImgs.length}개: ${bigImgs.slice(0, 2).map(b => `${b.src}(${b.nat}→${b.shown}, ${b.kb}KB 헛받음)`).join(' · ')} — 화면에 맞는 크기(srcset)로` }); }
   return { score: s, lost };
+}
+
+// 쪽 안에서 돈다: 그림마다 받은 크기와 보이는 크기(× devicePixelRatio)를 견줘, 헛받은 양이 4KiB 넘는 것만 고른다
+export function pageBigImages() {
+  const d = window.devicePixelRatio || 1; const out = [];
+  for (const i of document.images) {
+    if (!i.complete || !i.naturalWidth) continue;
+    const r = i.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+    const need = Math.min(i.naturalWidth * i.naturalHeight, Math.ceil(r.width * d) * Math.ceil(r.height * d));
+    const have = i.naturalWidth * i.naturalHeight; if (have <= need) continue;
+    const src = i.currentSrc || i.src; if (!src || src.startsWith('data:')) continue;
+    const e = performance.getEntriesByName(src)[0]; const bytes = e ? (e.encodedBodySize || e.transferSize || 0) : 0; if (!bytes) continue;
+    const wasted = bytes * (1 - need / have);
+    if (wasted > 4096) out.push({ src: src.split('?')[0].split('/').pop().slice(0, 40), nat: i.naturalWidth + 'x' + i.naturalHeight, shown: Math.round(r.width) + 'x' + Math.round(r.height), kb: Math.round(wasted / 1024) });
+  }
+  return out.sort((a, b) => b.kb - a.kb);
 }
 
 export const DOM_MAX = 1400;
@@ -87,6 +105,7 @@ export const median = xs => { const a = xs.filter(x => x != null && !Number.isNa
 export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: median(vs.map(v => v && v.cls)), tbt: median(vs.map(v => v && v.tbt)), inp: median(vs.map(v => v && v.inp)), pressed: (vs.find(v => v && v.pressed) || {}).pressed || [],
   // LCP 요소가 lazy 로 불린 회차가 잰 회차의 절반을 넘으면 그렇다고 본다
   domNodes: median(vs.map(v => v && v.domNodes)),
+  bigImgs: (vs.find(v => v && v.bigImgs) || {}).bigImgs || null,
   lcpLazy: (() => { const r = vs.filter(v => v && v.lcpEl); return r.length > 0 && r.filter(v => v.lcpEl.lazy).length * 2 > r.length; })() });
 
 const scale = (v, from, to) => Math.round((v / from) * to * 10) / 10;
@@ -158,6 +177,7 @@ async function measurePage(browser, url) {
     await new Promise(r => setTimeout(r, 5000));
     vitals = await page.evaluate(() => window.__v);
     try { vitals.domNodes = await page.evaluate(pageDomNodes); } catch {}
+    try { vitals.bigImgs = await page.evaluate(pageBigImages); } catch {}
     // INP: 위험하지 않은 단추를 눌러 본다. 그동안 GET 이 아닌 요청과 다른 사이트로 가는 요청은 막는다(아무것도 보내지 않음).
     try {
       const origin = new URL(page.url()).origin;
