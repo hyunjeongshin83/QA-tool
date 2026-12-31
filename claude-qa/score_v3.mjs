@@ -62,17 +62,24 @@ export function perfScore({ lcp, cls, tbt, inp, lcpLazy, domNodes, bigImgs }) {
 }
 
 // 쪽 안에서 돈다: 그림마다 받은 크기와 보이는 크기(× devicePixelRatio)를 견줘, 헛받은 양이 4KiB 넘는 것만 고른다
-export function pageBigImages() {
+export async function pageBigImages() {
   const d = window.devicePixelRatio || 1; const out = [];
   for (const i of document.images) {
     if (!i.complete || !i.naturalWidth) continue;
     const r = i.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
-    const need = Math.min(i.naturalWidth * i.naturalHeight, Math.ceil(r.width * d) * Math.ceil(r.height * d));
-    const have = i.naturalWidth * i.naturalHeight; if (have <= need) continue;
     const src = i.currentSrc || i.src; if (!src || src.startsWith('data:')) continue;
+    // 벡터(SVG)는 화소 수와 바이트가 비례하지 않아 뺀다
+    if (/\.svgz?(?:[?#]|$)/i.test(src)) continue;
+    // srcset 으로 고른 그림은 naturalWidth 가 밀도로 나뉜 값이라, 같은 파일을 srcset 없이 다시 읽어 실제 화소를 잰다
+    let w = i.naturalWidth, h = i.naturalHeight;
+    if (i.srcset || (i.parentElement && i.parentElement.tagName === 'PICTURE')) {
+      try { const t = new Image(); t.src = src; await t.decode(); w = t.naturalWidth; h = t.naturalHeight; } catch { continue; }
+    }
+    const have = w * h;
+    const need = Math.min(have, Math.ceil(r.width * d) * Math.ceil(r.height * d)); if (have <= need) continue;
     const e = performance.getEntriesByName(src)[0]; const bytes = e ? (e.encodedBodySize || e.transferSize || 0) : 0; if (!bytes) continue;
     const wasted = bytes * (1 - need / have);
-    if (wasted > 4096) out.push({ src: src.split('?')[0].split('/').pop().slice(0, 40), nat: i.naturalWidth + 'x' + i.naturalHeight, shown: Math.round(r.width) + 'x' + Math.round(r.height), kb: Math.round(wasted / 1024) });
+    if (wasted > 4096) out.push({ src: src.split('?')[0].split('/').pop().slice(0, 40), nat: w + 'x' + h, shown: Math.round(r.width) + 'x' + Math.round(r.height), kb: Math.round(wasted / 1024) });
   }
   return out.sort((a, b) => b.kb - a.kb);
 }
