@@ -1,4 +1,4 @@
-# 페이지 트리 점검 2026-12-28T0928Z
+# 페이지 트리 점검 2026-12-31T0859Z
 
 목적은 화면 신호로 자동으로 알아본 것입니다(확신도 0~1). 점수는 목적별 기준(db/purpose_rules.csv)으로 뺀 값입니다.
 
@@ -7,7 +7,7 @@
 - `/` **소개**(0.23) 390:94 1366:79 — 약을 잊는 사람은 없어야 합니다. MedIT이 기억합니다.
   - `/medit-tech.html` **안내·강의**(0.32) 390:100 1366:85 — 약을 잊는 사람은 없어야 합니다. MedIT이 기억합니다.
     - `/medit-install.html` **앱 화면**(0.3) 390:98 1366:98 — PnP 설치 V1 · 샘플·매핑 단계
-  - `/medit-en.html` **안내·강의**(0.27) 390:96 1366:87 — No one should forget their medication. MedIT remembers for y
+  - `/medit-en.html` **안내·강의**(0.27) 390:94 1366:87 — No one should forget their medication. MedIT remembers for y
   - `/medit-app-dark.html` **앱 화면**(0.4) 390:100 1366:100 — 복약 관리 시스템
   - `/medit-patient.html` **앱 화면**(0.33) 390:94 1366:94
 - `/dev-desk/` **안내·강의**(0.27) 390:100 1366:100 — 개발하다 막히면, 숙명 바이브 Rx 개발 창구에 물어보세요
@@ -29,6 +29,7 @@
 - `medit-tech.html` 1366px 85점: 24px 미만 누르는 곳(WCAG 2.5.8) 19곳 예: a 65x22 / a 77x22 / a 64x22 · 한 줄이 긴 글 6곳 예: p 약 80자 / p 약 77자 / p 약 77자
 - `medit-en.html` 1366px 87점: 24px 미만 누르는 곳(WCAG 2.5.8) 19곳 예: a 50x22 / a 58x22 / a 79x22 · 한 줄이 긴 글 3곳 예: p 약 196자 / p#rx-law-timeline 약 136자 / p 약 96자
 - `/` 390px 94점: 23.8화면 길이(첫 세 화면이 보는 시간의 81%) · 움직임 줄이기 미지원 1곳 예: 계속 도는 움직임 8/13개가 움직임 줄이기 설정에서도 안 멈춤
+- `medit-en.html` 390px 94점: 글자 대비 4.5:1 미만 3곳 예: p 4.2:1 / p 3.4:1 / p 2.1:1
 - `medit-patient.html` 390px 94점: 큰 제목(h1) 없음
 - `medit-patient.html` 1366px 94점: 큰 제목(h1) 없음
 - `dev-desk/winfix.html` 390px 94점: 주 행동 단추를 못 찾음
@@ -36,12 +37,11 @@
 - `dev-desk/builder.html` 1366px 94점: 큰 제목(h1) 없음
 - `dev-desk/survey.html` 390px 95점: 양식 칸 14개(12개 안팎 권장)
 - `dev-desk/survey.html` 1366px 95점: 양식 칸 14개(12개 안팎 권장)
-- `dev-desk/c04.html` 1366px 95점: 한 줄이 긴 글 16곳 예: p.mute 약 79자 / li 약 125자 / p.mute 약 129자
 
 ## S02 금연노트 — 3쪽 · 소개 1 · 연구 자료 1 · 안내·강의 1
 
-- `/` **소개**(0.5) 390:94 1366:94
-  - `/SmokeFree_app.html` **연구 자료**(0.36) 390:100 1366:99
+- `/` **소개**(0.44) 390:94 1366:94
+  - `/SmokeFree_app.html` **연구 자료**(0.31) 390:100 1366:99
   - `/en/` **안내·강의**(0.45) 390:100 1366:100 — A quit-smoking companion that fits in your pocket
 
 ### 고칠 것 (점수 낮은 순)
@@ -51,8 +51,8 @@
 
 ## S03 금주노트 — 3쪽 · 소개 1 · 연구 자료 1 · 안내·강의 1
 
-- `/` **소개**(0.5) 390:94 1366:94
-  - `/NonAlcohol_app.html` **연구 자료**(0.36) 390:100 1366:99
+- `/` **소개**(0.44) 390:94 1366:94
+  - `/NonAlcohol_app.html` **연구 자료**(0.31) 390:100 1366:99
   - `/en/` **안내·강의**(0.45) 390:100 1366:100 — A companion for quitting or cutting down on alcohol
 
 ### 고칠 것 (점수 낮은 순)
