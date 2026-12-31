@@ -48,7 +48,7 @@ import { median, medianVitals } from '../score_v3.mjs';
 test('성능은 세 번 잰 가운데 값', () => {
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([5, null, 1]), 1); // 짝수 개면 아래쪽 가운데
-  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300, inp: null, pressed: [], domNodes: null, bigImgs: null, oldFmt: null, lcpLazy: false });
+  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300, inp: null, pressed: [], domNodes: null, bigImgs: null, oldFmt: null, lcpFind: null, lcpLazy: false });
 });
 
 import { inpFromEntries, focusRules, safeLabel } from '../lib/interact.mjs';
@@ -142,4 +142,25 @@ test('perfScore: WebP 로 8KiB 넘게 줄어드는 그림이 있으면 1점(Ligh
   assert.equal(r.score, 19);
   assert.match(r.lost[0].msg, /2개\(모두 150KB\): a\.png −120KB/);
   assert.equal(perfScore({ ...base, oldFmt: [] }).score, 20);
+});
+
+test('LCP 그림 발견: fetchpriority 없거나 처음 HTML 에 없으면 1점(lazy 와 합쳐 1점까지)', async () => {
+  const { lcpInHtml } = await import('../score_v3.mjs');
+  const base = { lcp: 1000, cls: 0, tbt: 0, inp: 100 };
+  const img = (high, inHtml) => ({ lcpEl: { tag: 'IMG', lazy: false, high, inHtml } });
+  const m = medianVitals([img(false, true), img(false, false), img(true, false)]);
+  assert.deepEqual(m.lcpFind, ['fetchpriority="high" 가 없어요', '처음 받은 HTML 에 그림 주소가 없어요(스크립트가 나중에 넣음) — <img> 나 preload 로']);
+  assert.equal(perfScore({ ...base, lcpFind: m.lcpFind }).score, 19);
+  assert.equal(perfScore({ ...base, lcpLazy: true, lcpFind: m.lcpFind }).score, 19);
+  assert.deepEqual(medianVitals([img(true, true)]).lcpFind, []);
+  assert.equal(medianVitals([{ lcpEl: { tag: 'H1' } }]).lcpFind, null);
+  assert.equal(lcpInHtml('https://a.b/img/hero.webp', '<img src="img/hero.webp">', 'https://a.b/'), true);
+  assert.equal(lcpInHtml('https://a.b/img/hero.webp', '<div id=app></div>'), false);
+  assert.equal(lcpInHtml('', 'x'), null);
+  // 스크립트 안에만 있으면 발견 못 함
+  assert.equal(lcpInHtml('https://a.b/hero.webp', '<div id=app></div><script>i.src="/hero.webp"</script>'), false);
+  assert.equal(lcpInHtml('https://a.b/hero.webp', '<link rel="preload" as="image" href="/hero.webp">', 'https://a.b/'), true);
+  assert.equal(lcpInHtml('https://a.b/s/hero.webp', '<img srcset="/s/hero-1.webp 1x, /s/hero.webp 2x">', 'https://a.b/'), true);
+  // 다섯 번 중 한 번만 그림이면 감점하지 않음
+  assert.deepEqual(medianVitals([img(false, true), { lcpEl: { tag: 'H1' } }, { lcpEl: { tag: 'H1' } }, { lcpEl: { tag: 'H1' } }, { lcpEl: { tag: 'H1' } }]).lcpFind, []);
 });
