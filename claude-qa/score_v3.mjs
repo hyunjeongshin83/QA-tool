@@ -208,13 +208,15 @@ export function headerScore(h) {
 
 export const PERF_RUNS = 5; // Lighthouse variability.md: 5번 잰 가운데 값이 1번보다 두 배 안정적
 export const median = xs => { const a = xs.filter(x => x != null && !Number.isNaN(x)).sort((p, q) => p - q); return a.length ? a[Math.floor((a.length - 1) / 2)] : null; };
+// 회차마다 나온 목록(그림 찾기 같은 것)을 합친다: 잰 회차의 절반 넘게 찾았을 때만 처음 찾은 회차의 목록, 아니면 빈 목록. 한 번도 못 쟀으면 null.
+export const majorityList = (vs, k) => { const m = vs.filter(v => v && Array.isArray(v[k])); if (!m.length) return null; const hit = m.filter(v => v[k].length); return hit.length * 2 > m.length ? hit[0][k] : []; };
 export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: median(vs.map(v => v && v.cls)), tbt: median(vs.map(v => v && v.tbt)), inp: median(vs.map(v => v && v.inp)), pressed: (vs.find(v => v && v.pressed) || {}).pressed || [],
   // LCP 요소가 lazy 로 불린 회차가 잰 회차의 절반을 넘으면 그렇다고 본다
   domNodes: median(vs.map(v => v && v.domNodes)),
-  bigImgs: (vs.find(v => v && v.bigImgs) || {}).bigImgs || null,
+  bigImgs: majorityList(vs, 'bigImgs'),
   // 늘어난 그림: 잰 회차의 절반 넘게 찾았을 때만, 처음 찾은 회차의 목록을 쓴다. 한 번도 못 쟀으면 null(못 잼)
-  badAspect: (() => { const m = vs.filter(v => v && Array.isArray(v.badAspect)); if (!m.length) return null; const hit = m.filter(v => v.badAspect.length); return hit.length * 2 > m.length ? hit[0].badAspect : []; })(),
-  oldFmt: (vs.find(v => v && v.oldFmt) || {}).oldFmt || null,
+  badAspect: majorityList(vs, 'badAspect'),
+  oldFmt: majorityList(vs, 'oldFmt'),
   // 분모는 LCP 를 잰 모든 회차(그림이 아닌 회차도 넣음), 분자만 그림·lazy 아님·문제 있음으로 센다
   lcpFind: (() => { const all = vs.filter(v => v && v.lcpEl); const r = all.filter(v => v.lcpEl.tag === 'IMG' && !v.lcpEl.lazy); if (!r.length) return null; const out = [];
     if (r.filter(v => v.lcpEl.high === false).length * 2 > all.length) out.push('fetchpriority="high" 가 없어요');

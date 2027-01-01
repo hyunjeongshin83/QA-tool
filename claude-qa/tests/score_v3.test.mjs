@@ -215,3 +215,11 @@ test('원래 비율과 다르게 늘어난 그림: 화면 쓰임새 1점(Lightho
   const un = combine({ ...base, vitals: { ...v, badAspect: null } });
   assert.ok(un.lost.some(x => x.area === 'ux' && x.p === 0 && /못 잼/.test(x.msg))); assert.equal(un.parts.ux, ok.parts.ux);
 });
+
+test('그림 목록 합치기: 빈 목록이 먼저 와도 절반 넘게 찾은 결과를 씀(큰 그림·WebP·비율 같은 셈)', async () => {
+  const { medianVitals, majorityList } = await import('../score_v3.mjs');
+  const v = { lcp: 1000, cls: 0, tbt: 0 };
+  const r = medianVitals([{ ...v, bigImgs: [], oldFmt: [] }, { ...v, bigImgs: [{ src: 'a' }], oldFmt: [{ src: 'b' }] }, { ...v, bigImgs: [{ src: 'c' }], oldFmt: [] }]);
+  assert.deepEqual(r.bigImgs, [{ src: 'a' }]); assert.deepEqual(r.oldFmt, []);
+  assert.equal(majorityList([{}, null], 'bigImgs'), null);
+});
