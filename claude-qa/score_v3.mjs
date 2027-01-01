@@ -75,6 +75,19 @@ export function bfReasons(ev) {
   return (ev.notRestoredExplanations || []).filter(x => x.type === 'PageSupportNeeded').map(x => x.reason);
 }
 
+// 크롬 DevTools 문제(Audits.issueAdded) 가운데 없앨 예정인 기능(DeprecationIssue)의 종류만 겹치지 않게 돌려준다.
+export function depTypes(issues) {
+  const out = [];
+  for (const i of issues || []) {
+    if (i.code !== 'DeprecationIssue') continue;
+    const d = (i.details && i.details.deprecationIssueDetails) || {};
+    const src = (d.sourceCodeLocation && d.sourceCodeLocation.url) || '';
+    if (/^(chrome|devtools|chrome-extension):/.test(src)) continue;
+    const t = d.type || 'Unknown'; if (!out.includes(t)) out.push(t);
+  }
+  return out;
+}
+
 // 쪽 안에서 돈다: 같은 사이트 JPEG·PNG·BMP 를 캔버스로 WebP(품질 0.85)로 다시 만들어 줄어드는 양을 잰다.
 // 다른 사이트 그림은 캔버스로 읽을 수 없어 뺀다. 오래 걸리지 않게 20개·15초까지만.
 export async function pageOldFormatImages() {
@@ -201,6 +214,9 @@ export function combine({ uxScore, uxNames, axeRules, vitals, headers, deep }) {
   parts.network = scale(d.parts.network, 30, CAP.network);
   parts.storage = scale(d.parts.storage, 15, CAP.storage);
   parts.maintenance = scale(d.parts.maintenance, 15, CAP.maintenance);
+  // 크롬이 없앨 예정인 옛 기능을 쓰면(Lighthouse deprecations) 유지보수 1점: 그 기능이 빠지는 날 쪽이 깨진다
+  const dep = (vitals && vitals.dep) || [];
+  if (dep.length && parts.maintenance > 0) { parts.maintenance = Math.max(0, Math.round((parts.maintenance - 1) * 10) / 10); lost.push({ area: 'maintenance', p: 1, msg: `크롬이 없앨 예정인 기능을 써요: ${dep.slice(0, 3).join(' · ')} — 그 기능이 빠지면 고장` }); }
   const ratio = { security: 14 / 40, network: 10 / 30, storage: 5 / 15, maintenance: 5 / 15 };
   for (const x of d.lost || []) lost.push({ area: x.area, p: Math.round(x.p * (ratio[x.area] || 1) * 10) / 10, msg: x.msg });
   lost.push(...hs.lost);
@@ -302,17 +318,19 @@ async function runAxe(browser, url, vp, AXE) {
 }
 
 async function runBfcache(browser, url) {
-  const page = await browser.newPage();
+  const page = await browser.newPage(); let dep = null;
   try {
     const cdp = await page.createCDPSession(); await cdp.send('Page.enable');
     let ev = null; cdp.on('Page.backForwardCacheNotUsed', e => { ev = e; });
+    const issues = []; cdp.on('Audits.issueAdded', e => issues.push(e.issue)); await cdp.send('Audits.enable').catch(() => {});
     await page.goto(mapUrl(url), { waitUntil: 'load', timeout: 45000 });
     await new Promise(r => setTimeout(r, 1500));
+    dep = depTypes(issues);
     await page.goto('chrome://terms', { waitUntil: 'load', timeout: 15000 });
     await page.goBack({ waitUntil: 'load', timeout: 30000 });
     await new Promise(r => setTimeout(r, 1500));
-    return bfReasons(ev);
-  } catch (e) { return null; } finally { await page.close(); }
+    return { bf: bfReasons(ev), dep };
+  } catch (e) { return dep ? { bf: null, dep } : null; } finally { await page.close(); }
 }
 
 // Tab 으로 돌며 초점이 모두 가리는 곳(WCAG 2.2 2.4.11)·초점이 안 보이는 곳(2.4.7)을 찾는다. PC 폭에서, 최대 40번.
@@ -406,7 +424,7 @@ async function main() {
     const tries = []; for (let k = 0; k < PERF_RUNS; k++) tries.push(await measurePage(browser, t.url));
     const okTries = tries.filter(x => !x.err);
     const m = okTries.length ? { headers: okTries[0].headers, vitals: medianVitals(okTries.map(x => x.vitals)), err: '' } : tries[0];
-    if (!m.err && m.vitals) { const bf = await runBfcache(browser, t.url); if (bf) m.vitals.bfBlock = bf; }
+    if (!m.err && m.vitals) { const r = await runBfcache(browser, t.url); if (r && r.bf) m.vitals.bfBlock = r.bf; if (r && r.dep) m.vitals.dep = r.dep; }
     const rules = {};
     let axeOk = true;
     for (const vp of [390, 1366]) { const r = await runAxe(browser, t.url, vp, AXE); if (!r) { axeOk = false; continue; } for (const v of r) rules[v.id] = rules[v.id] ? { ...v, nodes: Math.max(rules[v.id].nodes, v.nodes) } : v; }
