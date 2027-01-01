@@ -1,4 +1,4 @@
-# 화면 평가(이미징 평가) — 2027-01-01 12:46 UTC
+# 화면 평가(이미징 평가) — 2027-01-01 13:12 UTC
 
 첫 화면을 찍어 복잡도·여백·색·가림을 재고, 쪽 길이와 긴 문단을 셉니다. 근거와 기준은 `claude-qa/VISUAL-EVAL.md`. 이 점수는 기계 기준이고, 최종 판단은 `claude-qa/prompts/llm_visual_review.md`로 LLM이 화면을 보고 합니다.
 
@@ -31,23 +31,5 @@
 
 ## 고칠 점
 
-- **T01 390px**: 쪽이 화면 16.8장 길이예요(권장 15장 이하) −1
-- **T01 1366px**: 쪽이 화면 12.5장 길이예요(권장 8장 이하) −6 / 첫 화면 글 묶음 37개(권장 30개 이하) −7
-- **T02 390px**: 첫 화면 글 묶음 23개(권장 18개 이하) −5 · axe: heading-order×1
-- **T02 1366px**: 첫 화면 글 묶음 36개(권장 30개 이하) −6 · axe: heading-order×1
-- **T04 390px**: 쪽이 화면 15.6장 길이예요(권장 15장 이하) −0 / 첫 화면에 눈에 띄는 주 행동 단추가 없어요 −10 / 긴 쪽인데 접힌 곳(자세히 보기)이 없어요 → C22 접기 기준
-- **T04 1366px**: 쪽이 화면 8.7장 길이예요(권장 8장 이하) −1 / 첫 화면에 눈에 띄는 주 행동 단추가 없어요 −10 / 긴 쪽인데 접힌 곳(자세히 보기)이 없어요 → C22 접기 기준
-- **T05 390px**: 첫 화면에 눈에 띄는 주 행동 단추가 없어요 −10
-- **T05 1366px**: 첫 화면에 눈에 띄는 주 행동 단추가 없어요 −10
-- **T07 390px**: 쪽이 화면 23.8장 길이예요(권장 15장 이하) −6
-- **T07 1366px**: 쪽이 화면 15장 길이예요(권장 8장 이하) −9
-- **T08 390px**: 접기에 ::details-content(신규 Baseline 2025-09)가 없어 여닫힘이 끊겨요. 덤으로 넣기(C26) · axe: landmark-one-main×1, page-has-heading-one×1, region×8
-- **T08 1366px**: 접기에 ::details-content(신규 Baseline 2025-09)가 없어 여닫힘이 끊겨요. 덤으로 넣기(C26) · axe: landmark-one-main×1, page-has-heading-one×1, region×8
-- **T09 390px**: 접기에 ::details-content(신규 Baseline 2025-09)가 없어 여닫힘이 끊겨요. 덤으로 넣기(C26) · axe: landmark-one-main×1, page-has-heading-one×1, region×8
-- **T09 1366px**: 접기에 ::details-content(신규 Baseline 2025-09)가 없어 여닫힘이 끊겨요. 덤으로 넣기(C26) · axe: landmark-one-main×1, page-has-heading-one×1, region×8
-- **T10 390px**: 접기에 ::details-content(신규 Baseline 2025-09)가 없어 여닫힘이 끊겨요. 덤으로 넣기(C26) · axe: landmark-one-main×1, page-has-heading-one×1, region×8
-- **T10 1366px**: 첫 화면이 복잡해요(공간 분할 18.75/1만px, 권장 12 이하) −10
-- **T11 390px**: 색이 너무 많아요(colorfulness 108.2) −5 · axe: heading-order×1, region×1
-- **T11 1366px**: 첫 화면이 복잡해요(공간 분할 13.09/1만px, 권장 12 이하) −2 / 첫 화면 글 묶음 37개(권장 30개 이하) −7 / 색이 너무 많아요(colorfulness 82.1) −5 · axe: heading-order×1, region×1
-- **T12 390px**: 첫 화면에 눈에 띄는 주 행동 단추가 없어요 −10 / 첫 화면 글 묶음 23개(권장 18개 이하) −5 · axe: landmark-one-main×1, region×87
-- **T12 1366px**: 쪽이 화면 13.3장 길이예요(권장 8장 이하) −7 / 첫 화면에 눈에 띄는 주 행동 단추가 없어요 −10 / 긴 쪽인데 접힌 곳(자세히 보기)이 없어요 → C22 접기 기준 · axe: landmark-one-main×1, region×86
+- **T02 390px**: 첫 화면 글 묶음 23개(권장 18개 이하) −5
+- **T02 1366px**: 첫 화면 글 묶음 36개(권장 30개 이하) −6
