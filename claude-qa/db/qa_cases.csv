@@ -53,3 +53,4 @@ C51,성능: LCP 그림 발견,"LCP 그림에 fetchpriority=high(그림이나 pre
 C52,성능: 뒤로 가기 캐시,"열고 다른 쪽(chrome://terms)으로 갔다 뒤로 오면 bfcache 로 되살아남(쪽이 고칠 까닭 없음)",auto,1점,SCORE-V3.md · https://developer.chrome.com/docs/lighthouse/performance/bf-cache
 C53,유지보수: 없앨 예정인 기능,"쪽을 열 때 DevTools 문제에 DeprecationIssue 가 없음(확장 프로그램 것은 뺌)",auto,1점,SCORE-V3.md · https://developer.chrome.com/docs/lighthouse/best-practices/deprecations
 C54,화면 쓰임새: 그림 비율,"그림이 원래 가로세로 비율대로 보임(2px 이내, object-fit 쓴 그림 뺌)",auto,1점,SCORE-V3.md · https://developer.chrome.com/docs/lighthouse/best-practices/image-aspect-ratio
+C55,화면 쓰임새: 붙여넣기,"글 입력칸(비밀번호 외)에 붙여넣기가 막히지 않음(읽기 전용·꺼진 칸 뺌)",auto,1점,SCORE-V3.md · https://developer.chrome.com/docs/lighthouse/best-practices/paste-preventing-inputs

@@ -185,6 +185,22 @@ export function pageBadAspect() {
   return out;
 }
 
+// 쪽 안에서 돈다: 글을 붙여넣지 못하게 막은 입력칸(Lighthouse paste-preventing-inputs). 붙여넣기를 흉내 내 막히는지 본다.
+// 비밀번호 칸은 접근 가능한 인증 검사가 따로 보므로 뺀다. 읽기 전용·꺼진 칸·글을 쓰지 않는 칸은 뺀다. 최대 40칸.
+export function pagePasteBlocked() {
+  const out = []; let n = 0;
+  for (const el of document.querySelectorAll('input, textarea')) {
+    const t = (el.getAttribute('type') || 'text').toLowerCase();
+    if (el.readOnly || el.matches(':disabled') || el.closest('[inert]') || /^(hidden|password|checkbox|radio|file|button|submit|reset|image|range|color)$/.test(t)) continue;
+    if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (++n > 40) break;
+    let blocked = false;
+    try { const dt = new DataTransfer(); dt.setData('text/plain', 'x'); const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); el.dispatchEvent(ev); blocked = ev.defaultPrevented; } catch { continue; }
+    if (blocked) out.push(String(el.getAttribute('aria-label') || el.name || el.id || el.getAttribute('placeholder') || t).replace(/\s+/g, ' ').replace(/[\[\]()<>`*_|\\!#]/g, '').trim().slice(0, 30));
+  }
+  return out;
+}
+
 export function pageDomNodes() { return document.body ? document.body.getElementsByTagName('*').length + 1 : null; }
 
 // 보안: 심화 점검 보안(40점)을 14점으로 줄이고, OWASP Secure Headers 권장 헤더 4가지 6점을 더한다.
@@ -236,6 +252,10 @@ export function combine({ uxScore, uxNames, axeRules, vitals, headers, deep }) {
   const a = a11yScore(axeRules || []); parts.a11y = axeRules ? a.score : null;
   if (axeRules) lost.push(...a.lost); else lost.push({ area: 'a11y', p: 0, msg: `접근성 검사를 못 돌림 — 못 잼(나머지 ${100 - CAP.a11y}점을 100점으로 환산)` });
   // 원래 비율과 다르게 늘어나 보이는 그림이 있으면 화면 쓰임새 1점(Lighthouse image-aspect-ratio)
+  // 붙여넣기를 막은 입력칸이 있으면 화면 쓰임새 1점(Lighthouse paste-preventing-inputs)
+  const pb = (vitals && vitals.pasteBlocked) || [];
+  if (pb.length) { const cut = Math.min(1, Math.max(0, parts.ux || 0)); parts.ux = Math.round(((parts.ux || 0) - cut) * 10) / 10; lost.push({ area: 'ux', p: Math.round(cut * 10) / 10, msg: `붙여넣기를 막은 입력칸 ${pb.length}개: ${pb.slice(0, 3).join(' · ')} — paste 막는 코드를 빼요` }); }
+  if (vitals && vitals.pasteUnmeasured) lost.push({ area: 'ux', p: 0, msg: '붙여넣기 검사를 못 돌림 — 못 잼(감점 없음)' });
   const ba = (vitals && vitals.badAspect) || [];
   if (vitals && vitals.lcp != null && vitals.badAspect === null) lost.push({ area: 'ux', p: 0, msg: '그림 비율 검사를 못 돌림 — 못 잼(감점 없음)' });
   if (ba.length && parts.ux > 0) { const cut = Math.min(1, parts.ux); parts.ux = Math.round((parts.ux - cut) * 10) / 10; lost.push({ area: 'ux', p: Math.round(cut * 10) / 10, msg: `원래 비율과 다르게 늘어난 그림 ${ba.length}개: ${ba.slice(0, 2).map(b => `${b.src}(${b.nat}→${b.shown})`).join(' · ')} — width·height 를 비율대로 쓰거나 object-fit` }); }
@@ -351,6 +371,22 @@ async function runAxe(browser, url, vp, AXE) {
   } catch (e) { return null; } finally { await page.close(); }
 }
 
+// 붙여넣기 시험: 따로 떼어 낸 브라우저 문맥(저장소를 나누지 않음)에서, GET 이 아닌 요청과 다른 쪽으로 가는 이동은 막고 돌린다.
+// 쪽의 paste 처리가 무언가 저장하거나 보내도 다른 측정과 사이트에 남지 않게.
+async function runPaste(browser, url) {
+  let ctx = null;
+  try {
+    ctx = await browser.createBrowserContext(); const page = await ctx.newPage();
+    await page.setViewport({ width: 412, height: 823, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await page.setRequestInterception(true);
+    let loaded = false;
+    page.on('request', rq => { if (rq.method() !== 'GET' || (loaded && rq.isNavigationRequest() && rq.frame() === page.mainFrame())) rq.abort().catch(() => {}); else rq.continue().catch(() => {}); });
+    await page.goto(mapUrl(url), { waitUntil: 'load', timeout: 45000 }); loaded = true;
+    await new Promise(r => setTimeout(r, 1500));
+    return await page.evaluate(pagePasteBlocked);
+  } catch (e) { return null; } finally { if (ctx) await ctx.close().catch(() => {}); }
+}
+
 async function runBfcache(browser, url) {
   const page = await browser.newPage(); let issues = null, auditsOk = false;
   // 문제 목록은 뒤로 와서까지 모은 뒤에 고른다(늦게 난 것도 셈). Audits 를 못 켰으면 「못 잼」(null).
@@ -459,7 +495,7 @@ async function main() {
     const tries = []; for (let k = 0; k < PERF_RUNS; k++) tries.push(await measurePage(browser, t.url));
     const okTries = tries.filter(x => !x.err);
     const m = okTries.length ? { headers: okTries[0].headers, vitals: medianVitals(okTries.map(x => x.vitals)), err: '' } : tries[0];
-    if (!m.err && m.vitals) { const r = await runBfcache(browser, t.url); if (r && r.bf) m.vitals.bfBlock = r.bf; if (r && r.dep) m.vitals.dep = r.dep; else m.vitals.depUnmeasured = true; }
+    if (!m.err && m.vitals) { const r = await runBfcache(browser, t.url); if (r && r.bf) m.vitals.bfBlock = r.bf; if (r && r.dep) m.vitals.dep = r.dep; else m.vitals.depUnmeasured = true; const pb = await runPaste(browser, t.url); if (Array.isArray(pb)) m.vitals.pasteBlocked = pb; else m.vitals.pasteUnmeasured = true; }
     const rules = {};
     let axeOk = true;
     for (const vp of [390, 1366]) { const r = await runAxe(browser, t.url, vp, AXE); if (!r) { axeOk = false; continue; } for (const v of r) rules[v.id] = rules[v.id] ? { ...v, nodes: Math.max(rules[v.id].nodes, v.nodes) } : v; }

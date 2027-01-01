@@ -223,3 +223,15 @@ test('그림 목록 합치기: 빈 목록이 먼저 와도 절반 넘게 찾은 
   assert.deepEqual(r.bigImgs, [{ src: 'a' }]); assert.deepEqual(r.oldFmt, []);
   assert.equal(majorityList([{}, null], 'bigImgs'), null);
 });
+
+test('붙여넣기를 막은 입력칸: 화면 쓰임새 1점(Lighthouse paste-preventing-inputs)', async () => {
+  const { combine } = await import('../score_v3.mjs');
+  const deep = { parts: { security: 40, network: 30, storage: 15, maintenance: 15 }, lost: [] };
+  const base = { uxScore: 100, axeRules: [], headers: {}, deep };
+  const v = { lcp: 1000, cls: 0, tbt: 0, inp: 100 };
+  const ok = combine({ ...base, vitals: { ...v, pasteBlocked: [] } });
+  const bad = combine({ ...base, vitals: { ...v, pasteBlocked: ['이메일'] } });
+  assert.equal(ok.parts.ux - bad.parts.ux, 1); assert.ok(bad.lost.some(x => /붙여넣기를 막은 입력칸 1개: 이메일/.test(x.msg)));
+  const un = combine({ ...base, vitals: { ...v, pasteUnmeasured: true } });
+  assert.equal(un.parts.ux, ok.parts.ux); assert.ok(un.lost.some(x => x.p === 0 && /붙여넣기 검사를 못 돌림/.test(x.msg)));
+});
