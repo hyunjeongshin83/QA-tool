@@ -167,16 +167,19 @@ export function pageBadAspect() {
   const out = [];
   for (const i of document.images) {
     if (!i.complete || !i.naturalWidth || !i.naturalHeight || i.naturalWidth <= 5 || i.naturalHeight <= 5) continue;
-    const src = i.currentSrc || i.src || ''; if (/\.svgz?(?:[?#]|$)/i.test(src) || src.startsWith('data:image/svg')) continue;
+    const src = i.currentSrc || i.src || ''; if (/\.svgz?(?:[?#]|$)/i.test(src) || /^data:image\/svg/i.test(src)) continue;
     const cs = getComputedStyle(i); if ((cs.objectFit || 'fill') !== 'fill') continue;
+    // 숨긴 그림(visibility·opacity 0·display 없음)은 보이지 않으니 뺀다
+    if (i.checkVisibility && !i.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const px = k => parseFloat(cs[k]) || 0;
     // 돌리기·늘리기(transform) 전의 놓인 크기로 잰다(clientWidth 는 테두리를 빼고 안쪽 여백은 넣음)
     const w = i.clientWidth - px('paddingLeft') - px('paddingRight');
     const h = i.clientHeight - px('paddingTop') - px('paddingBottom');
-    if (w < 1 || h < 1) continue;
+    if (w <= 5 || h <= 5) continue;
     const a = i.naturalWidth / i.naturalHeight, th = w / a, tw = h * a;
     const ok = th < tw ? Math.abs(th - h) < 2 : Math.abs(tw - w) < 2;
-    if (!ok) out.push({ src: src.split('/').pop().split('?')[0].slice(0, 40), nat: `${i.naturalWidth}x${i.naturalHeight}`, shown: `${Math.round(w)}x${Math.round(h)}` });
+    // 파일 이름은 보고서(Markdown)에 그대로 들어가므로 링크·서식 글자를 뺀다
+    if (!ok) out.push({ src: src.split('/').pop().split('?')[0].replace(/[\[\]()<>`*_|\\!]/g, '').slice(0, 40), nat: `${i.naturalWidth}x${i.naturalHeight}`, shown: `${Math.round(w)}x${Math.round(h)}` });
     if (out.length >= 20) break;
   }
   return out;
@@ -209,7 +212,8 @@ export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: 
   // LCP 요소가 lazy 로 불린 회차가 잰 회차의 절반을 넘으면 그렇다고 본다
   domNodes: median(vs.map(v => v && v.domNodes)),
   bigImgs: (vs.find(v => v && v.bigImgs) || {}).bigImgs || null,
-  badAspect: (vs.find(v => v && v.badAspect) || {}).badAspect || null,
+  // 늘어난 그림: 잰 회차의 절반 넘게 찾았을 때만, 처음 찾은 회차의 목록을 쓴다. 한 번도 못 쟀으면 null(못 잼)
+  badAspect: (() => { const m = vs.filter(v => v && Array.isArray(v.badAspect)); if (!m.length) return null; const hit = m.filter(v => v.badAspect.length); return hit.length * 2 > m.length ? hit[0].badAspect : []; })(),
   oldFmt: (vs.find(v => v && v.oldFmt) || {}).oldFmt || null,
   // 분모는 LCP 를 잰 모든 회차(그림이 아닌 회차도 넣음), 분자만 그림·lazy 아님·문제 있음으로 센다
   lcpFind: (() => { const all = vs.filter(v => v && v.lcpEl); const r = all.filter(v => v.lcpEl.tag === 'IMG' && !v.lcpEl.lazy); if (!r.length) return null; const out = [];
@@ -231,6 +235,7 @@ export function combine({ uxScore, uxNames, axeRules, vitals, headers, deep }) {
   if (axeRules) lost.push(...a.lost); else lost.push({ area: 'a11y', p: 0, msg: `접근성 검사를 못 돌림 — 못 잼(나머지 ${100 - CAP.a11y}점을 100점으로 환산)` });
   // 원래 비율과 다르게 늘어나 보이는 그림이 있으면 화면 쓰임새 1점(Lighthouse image-aspect-ratio)
   const ba = (vitals && vitals.badAspect) || [];
+  if (vitals && vitals.lcp != null && vitals.badAspect === null) lost.push({ area: 'ux', p: 0, msg: '그림 비율 검사를 못 돌림 — 못 잼(감점 없음)' });
   if (ba.length && parts.ux > 0) { const cut = Math.min(1, parts.ux); parts.ux = Math.round((parts.ux - cut) * 10) / 10; lost.push({ area: 'ux', p: Math.round(cut * 10) / 10, msg: `원래 비율과 다르게 늘어난 그림 ${ba.length}개: ${ba.slice(0, 2).map(b => `${b.src}(${b.nat}→${b.shown})`).join(' · ')} — width·height 를 비율대로 쓰거나 object-fit` }); }
   const p = perfScore(vitals || {}); parts.perf = p.score; lost.push(...p.lost);
   const hs = headerScore(headers || {});

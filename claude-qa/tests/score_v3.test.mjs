@@ -207,5 +207,11 @@ test('원래 비율과 다르게 늘어난 그림: 화면 쓰임새 1점(Lightho
   assert.equal(ok.parts.ux - bad.parts.ux, 1);
   assert.ok(bad.lost.some(x => x.area === 'ux' && /a\.png\(200x100→200x200\)/.test(x.msg)));
   assert.equal(combine({ ...base, vitals: { ...v, badAspect: [] } }).parts.ux, ok.parts.ux);
+  // 잰 회차의 절반 넘게 찾아야 감점, 빈 목록이 먼저 와도 뒤의 결과를 씀, 못 잰 회차는 분모에서 뺌
+  assert.deepEqual(medianVitals([{ ...v, badAspect: [] }, { ...v, badAspect: [{ src: 'b' }] }, { ...v, badAspect: [{ src: 'c' }] }]).badAspect, [{ src: 'b' }]);
+  assert.deepEqual(medianVitals([{ ...v, badAspect: [] }, { ...v, badAspect: [] }, { ...v, badAspect: [{ src: 'c' }] }]).badAspect, []);
   assert.deepEqual(medianVitals([{ ...v }, { ...v, badAspect: [{ src: 'b' }] }]).badAspect, [{ src: 'b' }]);
+  assert.equal(medianVitals([{ ...v }, { ...v }]).badAspect, null);
+  const un = combine({ ...base, vitals: { ...v, badAspect: null } });
+  assert.ok(un.lost.some(x => x.area === 'ux' && x.p === 0 && /못 잼/.test(x.msg))); assert.equal(un.parts.ux, ok.parts.ux);
 });
