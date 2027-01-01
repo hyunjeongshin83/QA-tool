@@ -216,7 +216,7 @@ export function combine({ uxScore, uxNames, axeRules, vitals, headers, deep }) {
   parts.maintenance = scale(d.parts.maintenance, 15, CAP.maintenance);
   // 크롬이 없앨 예정인 옛 기능을 쓰면(Lighthouse deprecations) 유지보수 1점: 그 기능이 빠지는 날 쪽이 깨진다
   const dep = (vitals && vitals.dep) || [];
-  if (dep.length && parts.maintenance > 0) { parts.maintenance = Math.max(0, Math.round((parts.maintenance - 1) * 10) / 10); lost.push({ area: 'maintenance', p: 1, msg: `크롬이 없앨 예정인 기능을 써요: ${dep.slice(0, 3).join(' · ')} — 그 기능이 빠지면 고장` }); }
+  if (dep.length && parts.maintenance > 0) { const cut = Math.min(1, parts.maintenance); parts.maintenance = Math.round((parts.maintenance - cut) * 10) / 10; lost.push({ area: 'maintenance', p: Math.round(cut * 10) / 10, msg: `크롬이 없앨 예정인 기능을 써요: ${dep.slice(0, 3).join(' · ')} — 그 기능이 빠지면 고장` }); }
   const ratio = { security: 14 / 40, network: 10 / 30, storage: 5 / 15, maintenance: 5 / 15 };
   for (const x of d.lost || []) lost.push({ area: x.area, p: Math.round(x.p * (ratio[x.area] || 1) * 10) / 10, msg: x.msg });
   lost.push(...hs.lost);
@@ -318,19 +318,20 @@ async function runAxe(browser, url, vp, AXE) {
 }
 
 async function runBfcache(browser, url) {
-  const page = await browser.newPage(); let dep = null;
+  const page = await browser.newPage(); let issues = null, auditsOk = false;
+  // 문제 목록은 뒤로 와서까지 모은 뒤에 고른다(늦게 난 것도 셈). Audits 를 못 켰으면 「못 잼」(null).
+  const depNow = () => (auditsOk ? depTypes(issues) : null);
   try {
     const cdp = await page.createCDPSession(); await cdp.send('Page.enable');
     let ev = null; cdp.on('Page.backForwardCacheNotUsed', e => { ev = e; });
-    const issues = []; cdp.on('Audits.issueAdded', e => issues.push(e.issue)); await cdp.send('Audits.enable').catch(() => {});
+    issues = []; cdp.on('Audits.issueAdded', e => issues.push(e.issue)); auditsOk = await cdp.send('Audits.enable').then(() => true, () => false);
     await page.goto(mapUrl(url), { waitUntil: 'load', timeout: 45000 });
     await new Promise(r => setTimeout(r, 1500));
-    dep = depTypes(issues);
     await page.goto('chrome://terms', { waitUntil: 'load', timeout: 15000 });
     await page.goBack({ waitUntil: 'load', timeout: 30000 });
     await new Promise(r => setTimeout(r, 1500));
-    return { bf: bfReasons(ev), dep };
-  } catch (e) { return dep ? { bf: null, dep } : null; } finally { await page.close(); }
+    return { bf: bfReasons(ev), dep: depNow() };
+  } catch (e) { const dep = depNow(); return dep ? { bf: null, dep } : null; } finally { await page.close(); }
 }
 
 // Tab 으로 돌며 초점이 모두 가리는 곳(WCAG 2.2 2.4.11)·초점이 안 보이는 곳(2.4.7)을 찾는다. PC 폭에서, 최대 40번.

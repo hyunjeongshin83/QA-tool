@@ -182,10 +182,15 @@ test('없앨 예정인 기능: 종류만 겹치지 않게, 유지보수 1점(Lig
   const issues = [mk('XMLHttpRequestSynchronousInNonWorkerOutsideBeforeUnload', 'https://a.test/x.js'), mk('XMLHttpRequestSynchronousInNonWorkerOutsideBeforeUnload', 'https://a.test/y.js'), mk('Foo', 'chrome-extension://z/a.js'), { code: 'GenericIssue', details: {} }];
   assert.deepEqual(depTypes(issues), ['XMLHttpRequestSynchronousInNonWorkerOutsideBeforeUnload']);
   assert.deepEqual(depTypes(null), []);
+  assert.deepEqual(depTypes([mk('A', 'https://a.test/1.js'), mk('B', 'https://a.test/2.js'), mk('A', '')]), ['A', 'B']);
   const deep = { parts: { security: 40, network: 30, storage: 15, maintenance: 15 }, lost: [] };
   const base = { uxScore: 100, axeRules: [], headers: {}, deep };
   const ok = combine({ ...base, vitals: { lcp: 1000, cls: 0, tbt: 0, inp: 100 } });
   const bad = combine({ ...base, vitals: { lcp: 1000, cls: 0, tbt: 0, inp: 100, dep: ['XMLHttpRequestSynchronousInNonWorkerOutsideBeforeUnload'] } });
   assert.equal(ok.parts.maintenance - bad.parts.maintenance, 1);
   assert.ok(bad.lost.some(x => x.area === 'maintenance' && /XMLHttpRequest/.test(x.msg)));
+  // 유지보수가 1점보다 적게 남았으면 깎은 만큼만 적는다
+  const low = combine({ ...base, deep: { ...deep, parts: { ...deep.parts, maintenance: 1.2 } }, vitals: { lcp: 1000, cls: 0, tbt: 0, inp: 100, dep: ['A'] } });
+  assert.equal(low.parts.maintenance, 0);
+  assert.equal(low.lost.find(x => x.area === 'maintenance' && /없앨 예정/.test(x.msg)).p, 0.4);
 });
