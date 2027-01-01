@@ -189,6 +189,8 @@ test('없앨 예정인 기능: 종류만 겹치지 않게, 유지보수 1점(Lig
   const bad = combine({ ...base, vitals: { lcp: 1000, cls: 0, tbt: 0, inp: 100, dep: ['XMLHttpRequestSynchronousInNonWorkerOutsideBeforeUnload'] } });
   assert.equal(ok.parts.maintenance - bad.parts.maintenance, 1);
   assert.ok(bad.lost.some(x => x.area === 'maintenance' && /XMLHttpRequest/.test(x.msg)));
+  const un = combine({ ...base, vitals: { lcp: 1000, cls: 0, tbt: 0, inp: 100, depUnmeasured: true } });
+  assert.ok(un.lost.some(x => x.p === 0 && /못 잼/.test(x.msg))); assert.equal(un.parts.maintenance, ok.parts.maintenance);
   // 유지보수가 1점보다 적게 남았으면 깎은 만큼만 적는다
   const low = combine({ ...base, deep: { ...deep, parts: { ...deep.parts, maintenance: 1.2 } }, vitals: { lcp: 1000, cls: 0, tbt: 0, inp: 100, dep: ['A'] } });
   assert.equal(low.parts.maintenance, 0);
