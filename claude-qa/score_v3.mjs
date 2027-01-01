@@ -161,6 +161,27 @@ export function lcpInHtml(url, html, pageUrl) {
 
 export const DOM_MAX = 1400;
 // 쪽 안에서 돈다: body 아래 요소 수(Lighthouse 처럼 body 안만 셈)
+// 쪽 안에서 돈다: 원래 비율과 다르게 늘어나 보이는 그림(Lighthouse image-aspect-ratio 와 같은 셈, 어긋남 2px 이상).
+// CSS 바탕 그림·SVG·5px 이하 그림·안 보이는 그림·object-fit 이 fill 이 아닌 그림은 뺀다.
+export function pageBadAspect() {
+  const out = [];
+  for (const i of document.images) {
+    if (!i.complete || !i.naturalWidth || !i.naturalHeight || i.naturalWidth <= 5 || i.naturalHeight <= 5) continue;
+    const src = i.currentSrc || i.src || ''; if (/\.svgz?(?:[?#]|$)/i.test(src) || src.startsWith('data:image/svg')) continue;
+    const cs = getComputedStyle(i); if ((cs.objectFit || 'fill') !== 'fill') continue;
+    const px = k => parseFloat(cs[k]) || 0;
+    // 돌리기·늘리기(transform) 전의 놓인 크기로 잰다(clientWidth 는 테두리를 빼고 안쪽 여백은 넣음)
+    const w = i.clientWidth - px('paddingLeft') - px('paddingRight');
+    const h = i.clientHeight - px('paddingTop') - px('paddingBottom');
+    if (w < 1 || h < 1) continue;
+    const a = i.naturalWidth / i.naturalHeight, th = w / a, tw = h * a;
+    const ok = th < tw ? Math.abs(th - h) < 2 : Math.abs(tw - w) < 2;
+    if (!ok) out.push({ src: src.split('/').pop().split('?')[0].slice(0, 40), nat: `${i.naturalWidth}x${i.naturalHeight}`, shown: `${Math.round(w)}x${Math.round(h)}` });
+    if (out.length >= 20) break;
+  }
+  return out;
+}
+
 export function pageDomNodes() { return document.body ? document.body.getElementsByTagName('*').length + 1 : null; }
 
 // 보안: 심화 점검 보안(40점)을 14점으로 줄이고, OWASP Secure Headers 권장 헤더 4가지 6점을 더한다.
@@ -188,6 +209,7 @@ export const medianVitals = vs => ({ lcp: median(vs.map(v => v && v.lcp)), cls: 
   // LCP 요소가 lazy 로 불린 회차가 잰 회차의 절반을 넘으면 그렇다고 본다
   domNodes: median(vs.map(v => v && v.domNodes)),
   bigImgs: (vs.find(v => v && v.bigImgs) || {}).bigImgs || null,
+  badAspect: (vs.find(v => v && v.badAspect) || {}).badAspect || null,
   oldFmt: (vs.find(v => v && v.oldFmt) || {}).oldFmt || null,
   // 분모는 LCP 를 잰 모든 회차(그림이 아닌 회차도 넣음), 분자만 그림·lazy 아님·문제 있음으로 센다
   lcpFind: (() => { const all = vs.filter(v => v && v.lcpEl); const r = all.filter(v => v.lcpEl.tag === 'IMG' && !v.lcpEl.lazy); if (!r.length) return null; const out = [];
@@ -207,6 +229,9 @@ export function combine({ uxScore, uxNames, axeRules, vitals, headers, deep }) {
   // 접근성 검사 도구가 못 돌았으면 0점이 아니라 「못 잼」: 그 25점은 빼고 나머지를 100점으로 환산한다
   const a = a11yScore(axeRules || []); parts.a11y = axeRules ? a.score : null;
   if (axeRules) lost.push(...a.lost); else lost.push({ area: 'a11y', p: 0, msg: `접근성 검사를 못 돌림 — 못 잼(나머지 ${100 - CAP.a11y}점을 100점으로 환산)` });
+  // 원래 비율과 다르게 늘어나 보이는 그림이 있으면 화면 쓰임새 1점(Lighthouse image-aspect-ratio)
+  const ba = (vitals && vitals.badAspect) || [];
+  if (ba.length && parts.ux > 0) { const cut = Math.min(1, parts.ux); parts.ux = Math.round((parts.ux - cut) * 10) / 10; lost.push({ area: 'ux', p: Math.round(cut * 10) / 10, msg: `원래 비율과 다르게 늘어난 그림 ${ba.length}개: ${ba.slice(0, 2).map(b => `${b.src}(${b.nat}→${b.shown})`).join(' · ')} — width·height 를 비율대로 쓰거나 object-fit` }); }
   const p = perfScore(vitals || {}); parts.perf = p.score; lost.push(...p.lost);
   const hs = headerScore(headers || {});
   const d = deep || { parts: { security: 0, network: 0, storage: 0, maintenance: 0 }, lost: [{ area: 'security', p: 40, msg: '심화 점검 결과 없음' }] };
@@ -273,6 +298,7 @@ async function measurePage(browser, url) {
     try { if (vitals && vitals.lcpEl && vitals.lcpEl.tag === 'IMG') vitals.lcpEl.inHtml = lcpInHtml(vitals.lcpEl.url, firstHtml, resp && resp.url()); } catch {}
     try { vitals.domNodes = await page.evaluate(pageDomNodes); } catch {}
     try { vitals.bigImgs = await page.evaluate(pageBigImages); } catch {}
+    try { vitals.badAspect = await page.evaluate(pageBadAspect); } catch {}
     try { vitals.oldFmt = await page.evaluate(pageOldFormatImages); } catch {}
     // INP: 위험하지 않은 단추를 눌러 본다. 그동안 GET 이 아닌 요청과 다른 사이트로 가는 요청은 막는다(아무것도 보내지 않음).
     try {
