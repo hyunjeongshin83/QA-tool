@@ -48,7 +48,7 @@ import { median, medianVitals } from '../score_v3.mjs';
 test('성능은 세 번 잰 가운데 값', () => {
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([5, null, 1]), 1); // 짝수 개면 아래쪽 가운데
-  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300, inp: null, pressed: [], domNodes: null, bigImgs: null, oldFmt: null, lcpFind: null, lcpLazy: false });
+  assert.deepEqual(medianVitals([{ lcp: 3000, cls: 0.3, tbt: 900 }, { lcp: 1000, cls: 0.01, tbt: 100 }, { lcp: 2000, cls: 0.02, tbt: 300 }]), { lcp: 2000, cls: 0.02, tbt: 300, inp: null, pressed: [], domNodes: null, bigImgs: null, badAspect: null, oldFmt: null, lcpFind: null, lcpLazy: false });
 });
 
 import { inpFromEntries, focusRules, safeLabel } from '../lib/interact.mjs';
@@ -195,4 +195,23 @@ test('없앨 예정인 기능: 종류만 겹치지 않게, 유지보수 1점(Lig
   const low = combine({ ...base, deep: { ...deep, parts: { ...deep.parts, maintenance: 1.2 } }, vitals: { lcp: 1000, cls: 0, tbt: 0, inp: 100, dep: ['A'] } });
   assert.equal(low.parts.maintenance, 0);
   assert.equal(low.lost.find(x => x.area === 'maintenance' && /없앨 예정/.test(x.msg)).p, 0.4);
+});
+
+test('원래 비율과 다르게 늘어난 그림: 화면 쓰임새 1점(Lighthouse image-aspect-ratio)', async () => {
+  const { combine, medianVitals } = await import('../score_v3.mjs');
+  const deep = { parts: { security: 40, network: 30, storage: 15, maintenance: 15 }, lost: [] };
+  const base = { uxScore: 100, axeRules: [], headers: {}, deep };
+  const v = { lcp: 1000, cls: 0, tbt: 0, inp: 100 };
+  const ok = combine({ ...base, vitals: v });
+  const bad = combine({ ...base, vitals: { ...v, badAspect: [{ src: 'a.png', nat: '200x100', shown: '200x200' }] } });
+  assert.equal(ok.parts.ux - bad.parts.ux, 1);
+  assert.ok(bad.lost.some(x => x.area === 'ux' && /a\.png\(200x100→200x200\)/.test(x.msg)));
+  assert.equal(combine({ ...base, vitals: { ...v, badAspect: [] } }).parts.ux, ok.parts.ux);
+  // 잰 회차의 절반 넘게 찾아야 감점, 빈 목록이 먼저 와도 뒤의 결과를 씀, 못 잰 회차는 분모에서 뺌
+  assert.deepEqual(medianVitals([{ ...v, badAspect: [] }, { ...v, badAspect: [{ src: 'b' }] }, { ...v, badAspect: [{ src: 'c' }] }]).badAspect, [{ src: 'b' }]);
+  assert.deepEqual(medianVitals([{ ...v, badAspect: [] }, { ...v, badAspect: [] }, { ...v, badAspect: [{ src: 'c' }] }]).badAspect, []);
+  assert.deepEqual(medianVitals([{ ...v }, { ...v, badAspect: [{ src: 'b' }] }]).badAspect, [{ src: 'b' }]);
+  assert.equal(medianVitals([{ ...v }, { ...v }]).badAspect, null);
+  const un = combine({ ...base, vitals: { ...v, badAspect: null } });
+  assert.ok(un.lost.some(x => x.area === 'ux' && x.p === 0 && /못 잼/.test(x.msg))); assert.equal(un.parts.ux, ok.parts.ux);
 });
