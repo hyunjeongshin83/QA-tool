@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 import { stripInertHtml } from './lib/deep_rules.mjs';
 import { RISKY, inpFromEntries, pageCollectTargets, pageFocusCheck, focusRules, pageReflowCheck, SPACING_CSS, pageClipScan, newlyClipped, layoutRules, pageMotionScan, motionRules, pageAuthCheck, authRules, pageLoginOpeners } from './lib/interact.mjs';
 
-export const RUBRIC = 'v3.6'; // v3.1: 한글 글꼴(Noto CJK)·성능 세 번 잰 가운데 값. v3.2: 단추를 눌러 INP 재기 + Tab 초점 가림·보임(WCAG 2.2). v3.3: 320px 리플로(1.4.10)·글자 간격(1.4.12). v3.4: 움직임 줄이기에서도 도는 움직임(2.2.2). v3.5: 비밀번호 칸 붙여넣기·자동 채움(3.3.8). v3.6: 단추로 여는 로그인 창까지
+export const RUBRIC = 'v3.7'; // v3.7(1/1): 12/30~1/1 에 더한 검사(압축·DOM 크기·큰 그림·WebP·LCP 발견·뒤로 가기 캐시·없앨 예정 기능)를 묶어 판을 올림. v3.1: 한글 글꼴(Noto CJK)·성능 세 번 잰 가운데 값. v3.2: 단추를 눌러 INP 재기 + Tab 초점 가림·보임(WCAG 2.2). v3.3: 320px 리플로(1.4.10)·글자 간격(1.4.12). v3.4: 움직임 줄이기에서도 도는 움직임(2.2.2). v3.5: 비밀번호 칸 붙여넣기·자동 채움(3.3.8). v3.6: 단추로 여는 로그인 창까지
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -216,7 +216,8 @@ export function combine({ uxScore, uxNames, axeRules, vitals, headers, deep }) {
   parts.maintenance = scale(d.parts.maintenance, 15, CAP.maintenance);
   // 크롬이 없앨 예정인 옛 기능을 쓰면(Lighthouse deprecations) 유지보수 1점: 그 기능이 빠지는 날 쪽이 깨진다
   const dep = (vitals && vitals.dep) || [];
-  if (dep.length && parts.maintenance > 0) { parts.maintenance = Math.max(0, Math.round((parts.maintenance - 1) * 10) / 10); lost.push({ area: 'maintenance', p: 1, msg: `크롬이 없앨 예정인 기능을 써요: ${dep.slice(0, 3).join(' · ')} — 그 기능이 빠지면 고장` }); }
+  if (vitals && vitals.depUnmeasured) lost.push({ area: 'maintenance', p: 0, msg: '없앨 예정 기능 검사를 못 돌림 — 못 잼(감점 없음)' });
+  if (dep.length && parts.maintenance > 0) { const cut = Math.min(1, parts.maintenance); parts.maintenance = Math.round((parts.maintenance - cut) * 10) / 10; lost.push({ area: 'maintenance', p: Math.round(cut * 10) / 10, msg: `크롬이 없앨 예정인 기능을 써요: ${dep.slice(0, 3).join(' · ')} — 그 기능이 빠지면 고장` }); }
   const ratio = { security: 14 / 40, network: 10 / 30, storage: 5 / 15, maintenance: 5 / 15 };
   for (const x of d.lost || []) lost.push({ area: x.area, p: Math.round(x.p * (ratio[x.area] || 1) * 10) / 10, msg: x.msg });
   lost.push(...hs.lost);
@@ -318,19 +319,20 @@ async function runAxe(browser, url, vp, AXE) {
 }
 
 async function runBfcache(browser, url) {
-  const page = await browser.newPage(); let dep = null;
+  const page = await browser.newPage(); let issues = null, auditsOk = false;
+  // 문제 목록은 뒤로 와서까지 모은 뒤에 고른다(늦게 난 것도 셈). Audits 를 못 켰으면 「못 잼」(null).
+  const depNow = () => (auditsOk ? depTypes(issues) : null);
   try {
     const cdp = await page.createCDPSession(); await cdp.send('Page.enable');
     let ev = null; cdp.on('Page.backForwardCacheNotUsed', e => { ev = e; });
-    const issues = []; cdp.on('Audits.issueAdded', e => issues.push(e.issue)); await cdp.send('Audits.enable').catch(() => {});
+    issues = []; cdp.on('Audits.issueAdded', e => issues.push(e.issue)); auditsOk = await cdp.send('Audits.enable').then(() => true, () => false);
     await page.goto(mapUrl(url), { waitUntil: 'load', timeout: 45000 });
     await new Promise(r => setTimeout(r, 1500));
-    dep = depTypes(issues);
     await page.goto('chrome://terms', { waitUntil: 'load', timeout: 15000 });
     await page.goBack({ waitUntil: 'load', timeout: 30000 });
     await new Promise(r => setTimeout(r, 1500));
-    return { bf: bfReasons(ev), dep };
-  } catch (e) { return dep ? { bf: null, dep } : null; } finally { await page.close(); }
+    return { bf: bfReasons(ev), dep: depNow() };
+  } catch (e) { const dep = depNow(); return dep ? { bf: null, dep } : null; } finally { await page.close(); }
 }
 
 // Tab 으로 돌며 초점이 모두 가리는 곳(WCAG 2.2 2.4.11)·초점이 안 보이는 곳(2.4.7)을 찾는다. PC 폭에서, 최대 40번.
@@ -424,7 +426,7 @@ async function main() {
     const tries = []; for (let k = 0; k < PERF_RUNS; k++) tries.push(await measurePage(browser, t.url));
     const okTries = tries.filter(x => !x.err);
     const m = okTries.length ? { headers: okTries[0].headers, vitals: medianVitals(okTries.map(x => x.vitals)), err: '' } : tries[0];
-    if (!m.err && m.vitals) { const r = await runBfcache(browser, t.url); if (r && r.bf) m.vitals.bfBlock = r.bf; if (r && r.dep) m.vitals.dep = r.dep; }
+    if (!m.err && m.vitals) { const r = await runBfcache(browser, t.url); if (r && r.bf) m.vitals.bfBlock = r.bf; if (r && r.dep) m.vitals.dep = r.dep; else m.vitals.depUnmeasured = true; }
     const rules = {};
     let axeOk = true;
     for (const vp of [390, 1366]) { const r = await runAxe(browser, t.url, vp, AXE); if (!r) { axeOk = false; continue; } for (const v of r) rules[v.id] = rules[v.id] ? { ...v, nodes: Math.max(rules[v.id].nodes, v.nodes) } : v; }
