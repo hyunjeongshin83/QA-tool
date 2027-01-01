@@ -22,11 +22,12 @@
 | 보안 | 20 | 심화 점검 보안 40점 × 0.35(14점) + 권장 응답 헤더 6점(nosniff 2 · 틀 넣기 막기 2 · Permissions-Policy 1 · COOP 1) |
 | 네트워크 | 10 | 심화 점검 네트워크 30점 × 1/3 |
 | 저장소 | 5 | 심화 점검 저장소 15점 × 1/3 (비밀값 후보가 나오면 0) |
-| 유지보수 | 5 | 심화 점검 유지보수 15점 × 1/3 |
+| 유지보수 | 5 | 심화 점검 유지보수 15점 × 1/3. 1/1 더함: 쪽을 열 때 크롬이 없앨 예정인 기능(DevTools 문제의 DeprecationIssue, 예: 화면을 멈추는 동기 XMLHttpRequest)을 쓰면 1점. |
 
 ## 근거(읽은 쪽만)
 
 - web.dev, Web Vitals — 좋음 기준 LCP 2.5초, INP 200ms, CLS 0.1, 75번째 백분위로 판단. TBT 는 실험실에서 잴 수 있는 INP 대리 지표: https://web.dev/articles/vitals
+- Chrome Lighthouse, Uses deprecated APIs (1/1) — 크롬이 콘솔에 남기는 없앨 예정 기능 경고를 모두 셈: https://developer.chrome.com/docs/lighthouse/best-practices/deprecations
 - Chrome Lighthouse, Page prevented back/forward cache restoration (12/31) — 쪽을 연 뒤 다른 쪽으로 갔다 뒤로 와서 캐시를 못 쓴 까닭을 보고, 고칠 수 있는 것(Actionable)을 알림: https://developer.chrome.com/docs/lighthouse/performance/bf-cache
 - Chrome DevTools, LCP request discovery (12/31) — LCP 가 그림이면 fetchpriority=high(그림이나 preload), 처음 문서에서 찾을 수 있을 것, loading=lazy 쓰지 않을 것: https://developer.chrome.com/docs/performance/insights/lcp-discovery
 - Chrome Lighthouse, Serve images in modern formats (12/31) — BMP·JPEG·PNG 를 WebP 로 바꿔 보고, 8KiB 넘게 줄어드는 그림만 알림: https://developer.chrome.com/docs/lighthouse/performance/uses-webp-images

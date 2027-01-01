@@ -175,3 +175,17 @@ test('뒤로 가기 캐시: 쪽이 고칠 수 있는 까닭만 세고 1점(Light
   assert.equal(r.score, 19); assert.match(r.lost[0].msg, /UnloadHandlerExistsInMainFrame/);
   assert.equal(perfScore({ ...base, bfBlock: [] }).score, 20);
 });
+
+test('없앨 예정인 기능: 종류만 겹치지 않게, 유지보수 1점(Lighthouse deprecations)', async () => {
+  const { depTypes, combine } = await import('../score_v3.mjs');
+  const mk = (type, url) => ({ code: 'DeprecationIssue', details: { deprecationIssueDetails: { type, sourceCodeLocation: { url } } } });
+  const issues = [mk('XMLHttpRequestSynchronousInNonWorkerOutsideBeforeUnload', 'https://a.test/x.js'), mk('XMLHttpRequestSynchronousInNonWorkerOutsideBeforeUnload', 'https://a.test/y.js'), mk('Foo', 'chrome-extension://z/a.js'), { code: 'GenericIssue', details: {} }];
+  assert.deepEqual(depTypes(issues), ['XMLHttpRequestSynchronousInNonWorkerOutsideBeforeUnload']);
+  assert.deepEqual(depTypes(null), []);
+  const deep = { parts: { security: 40, network: 30, storage: 15, maintenance: 15 }, lost: [] };
+  const base = { uxScore: 100, axeRules: [], headers: {}, deep };
+  const ok = combine({ ...base, vitals: { lcp: 1000, cls: 0, tbt: 0, inp: 100 } });
+  const bad = combine({ ...base, vitals: { lcp: 1000, cls: 0, tbt: 0, inp: 100, dep: ['XMLHttpRequestSynchronousInNonWorkerOutsideBeforeUnload'] } });
+  assert.equal(ok.parts.maintenance - bad.parts.maintenance, 1);
+  assert.ok(bad.lost.some(x => x.area === 'maintenance' && /XMLHttpRequest/.test(x.msg)));
+});
