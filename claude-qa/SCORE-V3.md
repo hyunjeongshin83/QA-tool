@@ -27,6 +27,7 @@
 ## 근거(읽은 쪽만)
 
 - web.dev, Web Vitals — 좋음 기준 LCP 2.5초, INP 200ms, CLS 0.1, 75번째 백분위로 판단. TBT 는 실험실에서 잴 수 있는 INP 대리 지표: https://web.dev/articles/vitals
+- Chrome Lighthouse, Charset declaration is missing or occurs too late in the HTML (1/2) — 헤더 charset, BOM, 또는 첫 1024바이트 안 <meta charset> 이면 통과. 심화 점검 유지보수 1점: https://developer.chrome.com/docs/lighthouse/best-practices/charset
 - Chrome Lighthouse, Requests the geolocation / notification permission on page load (1/2) — 사용자 동작 없이 부르면 알림: https://developer.chrome.com/docs/lighthouse/best-practices/geolocation-on-start · https://developer.chrome.com/docs/lighthouse/best-practices/notification-on-start
 - Chrome Lighthouse, Prevents users from pasting into input fields (1/1) — 입력칸마다 붙여넣기를 흉내 내 막히는지 봄: https://developer.chrome.com/docs/lighthouse/best-practices/paste-preventing-inputs
 - Chrome Lighthouse, Displays images with incorrect aspect ratio (1/1) — 어긋남 2px 기준, object-fit 이 fill 인 그림만: https://developer.chrome.com/docs/lighthouse/best-practices/image-aspect-ratio

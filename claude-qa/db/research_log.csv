@@ -45,3 +45,4 @@ date,app,source_url,finding,applies_to,proposal,status
 2027-01-01,공통,https://developer.chrome.com/docs/lighthouse/best-practices/image-aspect-ratio,"R44 그림을 원래 비율과 2px 넘게 다르게 늘려 보이면 알림(SVG·CSS 바탕·5px 이하·object-fit 뺌), 돌린 장식 그림은 놓인 크기로 재야 헛걸림 없음",모든 사이트(로컬 사본 홈페이지·개발 창구·NPCC 는 없음),화면 쓰임새 1점,반영
 2027-01-01,공통,https://developer.chrome.com/docs/lighthouse/best-practices/paste-preventing-inputs,"R45 붙여넣기를 막은 입력칸(비밀번호 외)을 찾아 알림, 붙여넣기를 흉내 내 defaultPrevented 확인",모든 사이트(로컬 사본 홈페이지·개발 창구 4쪽은 없음),화면 쓰임새 1점,반영
 2027-01-02,공통,https://developer.chrome.com/docs/lighthouse/best-practices/notification-on-start,"R46 쪽을 열자마자 위치·알림 권한을 묻는지 봄, 문서 만들기 전에 함수를 바꿔 창 없이 기록(누른 뒤 부른 것은 뺌)",모든 사이트,화면 쓰임새 1점,반영
+2027-01-02,공통,https://developer.chrome.com/docs/lighthouse/best-practices/charset,"R47 글자 인코딩 선언이 없거나 늦으면(첫 1024바이트 밖) 알림, 헤더·BOM·meta 중 하나면 통과",모든 사이트,심화 유지보수 1점,반영
