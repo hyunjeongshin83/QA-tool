@@ -186,20 +186,26 @@ export function pageBadAspect() {
 }
 
 // 쪽을 열자마자(사용자가 누르기 전) 위치·알림 권한을 묻는지 본다(Lighthouse geolocation-on-start·notification-on-start).
-// 문서가 만들어지기 전에 넣어 원래 함수를 부르지 않고(창을 띄우지 않고) 거절한 것처럼 돌려준다. 누른 뒤(userActivation) 부른 것은 세지 않는다. 틀(iframe) 안에서 부른 것도 센다.
+// 문서가 만들어지기 전에 넣어 원래 함수를 부르지 않고(창을 띄우지 않고) 거절한 것처럼 돌려준다. 누른 뒤 부른 것은 세지 않는다. 틀(iframe) 안에서 부른 것도 센다.
 export function permHook() {
-  const rec = (api) => { try { const ua = navigator.userActivation; if (ua && ua.isActive) return; (window.__qaPerm = window.__qaPerm || []).push(api); } catch {} };
-  try {
-    const g = navigator.geolocation;
-    if (g) {
-      const deny = (err) => { if (typeof err === 'function') setTimeout(() => { try { err({ code: 1, message: 'denied', PERMISSION_DENIED: 1 }); } catch {} }, 0); };
-      Object.defineProperty(g, 'getCurrentPosition', { configurable: true, value: function (ok, err) { rec('위치'); deny(err); } });
-      Object.defineProperty(g, 'watchPosition', { configurable: true, value: function (ok, err) { rec('위치'); deny(err); return 0; } });
-    }
-    if (window.Notification) Object.defineProperty(Notification, 'requestPermission', { configurable: true, value: function (cb) { rec('알림'); if (typeof cb === 'function') setTimeout(() => { try { cb('default'); } catch {} }, 0); return Promise.resolve('default'); } });
-  } catch {}
+  // 기록은 점검 쪽(Node)으로 바로 보낸다: 쪽 스크립트가 지우거나 다른 쪽으로 넘어가도(새로 고침·이동) 남는다. 틀 안도 같은 길.
+  const send = window.__qaPermRec; if (typeof send !== 'function') return;
+  // 누른 뒤 1초 안의 요청은 뺀다. 자동 이동에도 브라우저가 userActivation 을 켜 두므로 그것 대신 실제 입력 이벤트로 본다.
+  let gest = 0; ['pointerdown', 'mousedown', 'keydown', 'touchstart', 'click'].forEach(t => addEventListener(t, e => { if (e.isTrusted) gest = Date.now(); }, true));
+  const rec = (api) => { try { if (Date.now() - gest < 1000) return; send(api); } catch {} };
+  let ok = true;
+  const put = (o, k, v) => { try { Object.defineProperty(o, k, { configurable: true, value: v }); if (o[k] !== v) ok = false; } catch { ok = false; } };
+  const g = navigator.geolocation;
+  if (g) {
+    const deny = (err) => { if (typeof err === 'function') setTimeout(() => { try { err({ code: 1, message: 'denied', PERMISSION_DENIED: 1 }); } catch {} }, 0); };
+    put(g, 'getCurrentPosition', function (s, err) { rec('위치'); deny(err); });
+    put(g, 'watchPosition', function (s, err) { rec('위치'); deny(err); return 0; });
+  }
+  if (window.Notification) put(Notification, 'requestPermission', function (cb) { rec('알림'); if (typeof cb === 'function') setTimeout(() => { try { cb('default'); } catch {} }, 0); return Promise.resolve('default'); });
+  if (window.top === window) { try { send(ok ? '__ok' : '__fail'); } catch {} }
 }
-export function permSeen() { return [...new Set(window.__qaPerm || [])]; }
+// 점검 쪽에서 받은 기록을 고른다: 본 쪽 장치가 한 번도 안 깔렸거나 실패했으면 「못 잼」(null).
+export function permFrom(recs) { if (!recs.includes('__ok') || recs.includes('__fail')) return null; return [...new Set(recs.filter(x => x === '위치' || x === '알림'))]; }
 
 // 쪽 안에서 돈다: 글을 붙여넣지 못하게 막은 입력칸(Lighthouse paste-preventing-inputs). 붙여넣기를 흉내 내 막히는지 본다.
 // 비밀번호 칸은 접근 가능한 인증 검사가 따로 보므로 뺀다. 읽기 전용·꺼진 칸·글을 쓰지 않는 칸은 뺀다. 최대 40칸.
@@ -398,14 +404,14 @@ async function runPaste(browser, url) {
   try {
     ctx = await browser.createBrowserContext(); const page = await ctx.newPage();
     await page.setViewport({ width: 412, height: 823, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const permRecs = []; await page.exposeFunction('__qaPermRec', (x) => { if (permRecs.length < 200) permRecs.push(String(x)); });
     await page.evaluateOnNewDocument(permHook);
     await page.setRequestInterception(true);
     let loaded = false;
     page.on('request', rq => { if (rq.method() !== 'GET' || (loaded && rq.isNavigationRequest() && rq.frame() === page.mainFrame())) rq.abort().catch(() => {}); else rq.continue().catch(() => {}); });
     await page.goto(mapUrl(url), { waitUntil: 'load', timeout: 45000 }); loaded = true;
-    await new Promise(r => setTimeout(r, 1500));
-    let perm = null;
-    for (const f of page.frames()) { const r = await f.evaluate(permSeen).catch(() => null); if (f === page.mainFrame() && !Array.isArray(r)) { perm = null; break; } if (Array.isArray(r)) perm = [...new Set([...(perm || []), ...r])]; }
+    await new Promise(r => setTimeout(r, 3000)); // 늦게 묻는 권한도 잡게 3초
+    const perm = permFrom(permRecs);
     const paste = await page.evaluate(pagePasteBlocked).catch(() => null);
     return { paste, perm };
   } catch (e) { return null; } finally { if (ctx) await ctx.close().catch(() => {}); }

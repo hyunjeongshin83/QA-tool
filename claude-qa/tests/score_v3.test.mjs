@@ -247,3 +247,10 @@ test('열자마자 권한 묻기: 화면 쓰임새 1점(Lighthouse geolocation/n
   const un = combine({ ...base, vitals: { ...v, permUnmeasured: true } });
   assert.equal(un.parts.ux, ok.parts.ux); assert.ok(un.lost.some(x => x.p === 0 && /권한 요청 검사를 못 돌림/.test(x.msg)));
 });
+
+test('권한 기록 고르기: 장치가 안 깔리면 못 잼', async () => {
+  const { permFrom } = await import('../score_v3.mjs');
+  assert.deepEqual(permFrom(['__ok', '위치', '위치', '__ok']), ['위치']);
+  assert.deepEqual(permFrom(['__ok']), []);
+  assert.equal(permFrom([]), null); assert.equal(permFrom(['__ok', '__fail']), null);
+});
