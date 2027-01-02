@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { headPart, hasHttpEquiv, hasMetaName } from '../lib/html_head.mjs';
+import { headPart, hasHttpEquiv, hasMetaName, charsetDeclared } from '../lib/html_head.mjs';
 
 const CSP = '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'">';
 
@@ -30,4 +30,18 @@ test('</head> 가 없어도 <body> 앞까지만 본다', () => {
 test('content 가 빈 CSP 는 없는 것으로 본다', () => {
   const h = '<html><head><meta http-equiv="Content-Security-Policy" content=""></head></html>';
   assert.equal(hasHttpEquiv(h, 'Content-Security-Policy'), false);
+});
+
+test('글자 인코딩 선언: 헤더·BOM·첫 1024바이트 안 meta 면 통과(Lighthouse charset)', () => {
+  assert.equal(charsetDeclared('<!doctype html><title>x</title>', 'text/html; charset=utf-8'), true);
+  assert.equal(charsetDeclared('\ufeff<!doctype html>', 'text/html'), true);
+  assert.equal(charsetDeclared('<!doctype html><head><meta charset="utf-8">', 'text/html'), true);
+  assert.equal(charsetDeclared('<!doctype html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8">', ''), true);
+  assert.equal(charsetDeclared('<!doctype html><head><title>x</title>', 'text/html'), false);
+  const late = '<!doctype html><head><!--' + '가'.repeat(400) + '--><meta charset="utf-8">';
+  assert.equal(charsetDeclared(late, 'text/html'), false);
+  assert.equal(charsetDeclared('<!doctype html><head><!-- <meta charset="utf-8"> --><title>x</title>', 'text/html'), false);
+  assert.equal(charsetDeclared('<!doctype html><head><meta name="example" data-charset="utf-8">', 'text/html'), false);
+  assert.equal(charsetDeclared('<!doctype html><head><script>var a=\'<meta charset="utf-8">\'</script>', 'text/html'), false);
+  assert.equal(charsetDeclared('<!doctype html><head><meta http-equiv="Content-Type" content="text/html">', ''), false);
 });

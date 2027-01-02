@@ -16,3 +16,17 @@ const attr = (tag, name) => {
 };
 export const hasHttpEquiv = (html, name) => metas(html).some(t => (attr(t, 'http-equiv') || '').toLowerCase() === name.toLowerCase() && (attr(t, 'content') || '') !== '');
 export const hasMetaName = (html, name) => metas(html).some(t => (attr(t, 'name') || '').toLowerCase() === name.toLowerCase());
+
+// 글자 인코딩을 일찍 알리는지(Lighthouse charset): 응답 헤더 Content-Type 의 charset, 맨 앞 BOM,
+// 또는 HTML 첫 1024바이트 안의 <meta charset> / http-equiv Content-Type 중 하나면 통과.
+export function charsetDeclared(html, contentType) {
+  if (/charset\s*=/i.test(String(contentType || ''))) return true;
+  const s = String(html || '');
+  if (s.charCodeAt(0) === 0xfeff) return true;
+  const first = Buffer.from(s, 'utf8').subarray(0, 1024).toString('utf8')
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+    .replace(/<(script|style|template|textarea|noscript)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, '');
+  return [...first.matchAll(/<meta\b[^>]*>/gi)].map(m => m[0]).some(t =>
+    (attr(t, 'charset') || '') !== '' ||
+    ((attr(t, 'http-equiv') || '').toLowerCase() === 'content-type' && /charset\s*=\s*[^\s;]/i.test(attr(t, 'content') || '')));
+}

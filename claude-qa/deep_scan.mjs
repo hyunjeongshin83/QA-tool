@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { hasHttpEquiv, hasMetaName } from './lib/html_head.mjs';
+import { hasHttpEquiv, hasMetaName, charsetDeclared } from './lib/html_head.mjs';
 import { pinned, referrerMetaValue, httpEquivContent, referrerVerdict, hstsVerdict, mixedFindings, cookieFindings, scriptCookieWrites, cspQuality, getFormFindings, fontDisplayFindings, corpBlocked, inlineHandlerFindings, preconnectFindings, persistFindings, metaCspOrderFindings, sandboxEscapeFindings, uncompressedAssets } from './lib/deep_rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -194,6 +194,7 @@ async function scan(t) {
     if (ih.blocked && ih.handlers) lose('maintenance', 2, `쪽 안 누르기 동작 속성(onclick 등) ${ih.handlers}개가 보안 정책에 막혀 새 브라우저 콘솔에 오류로 나와요 — addEventListener 로 옮기거나 <template> 안에`); }
   if (!/^\s*<!doctype html>/i.test(html)) lose('maintenance', 2, '<!DOCTYPE html> 이 맨 앞에 없어요');
   if (!/<html[^>]+\blang=/i.test(html)) lose('maintenance', 2, '<html lang> 이 없어요');
+  if (!charsetDeclared(html, h.get('content-type'))) lose('maintenance', 1, '글자 인코딩을 일찍 알리지 않아요 — <head> 맨 앞에 <meta charset="utf-8"> (Lighthouse charset)');
   if (!metaName('viewport')) lose('maintenance', 3, '휴대폰 화면 설정(meta viewport)이 없어요');
   const unpinned = assets.filter(a => !a.same && (a.kind === 'js' || a.kind === 'css') && !pinned(a.url));
   if (unpinned.length) lose('maintenance', Math.min(6, unpinned.length * 2), `판이 고정 안 된 밖 파일 ${unpinned.length}개(@latest 등)`);
