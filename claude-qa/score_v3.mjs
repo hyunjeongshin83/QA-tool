@@ -186,9 +186,9 @@ export function pageBadAspect() {
 }
 
 // 쪽을 열자마자(사용자가 누르기 전) 위치·알림 권한을 묻는지 본다(Lighthouse geolocation-on-start·notification-on-start).
-// 문서가 만들어지기 전에 넣어 원래 함수를 부르지 않고(창을 띄우지 않고) 거절한 것처럼 돌려준다. 누른 뒤(userActivation) 부른 것은 세지 않는다.
+// 문서가 만들어지기 전에 넣어 원래 함수를 부르지 않고(창을 띄우지 않고) 거절한 것처럼 돌려준다. 누른 뒤(userActivation) 부른 것은 세지 않는다. 틀(iframe) 안에서 부른 것도 센다.
 export function permHook() {
-  const rec = (api) => { try { if (window.top !== window) return; const ua = navigator.userActivation; if (ua && ua.isActive) return; (window.__qaPerm = window.__qaPerm || []).push(api); } catch {} };
+  const rec = (api) => { try { const ua = navigator.userActivation; if (ua && ua.isActive) return; (window.__qaPerm = window.__qaPerm || []).push(api); } catch {} };
   try {
     const g = navigator.geolocation;
     if (g) {
@@ -404,7 +404,8 @@ async function runPaste(browser, url) {
     page.on('request', rq => { if (rq.method() !== 'GET' || (loaded && rq.isNavigationRequest() && rq.frame() === page.mainFrame())) rq.abort().catch(() => {}); else rq.continue().catch(() => {}); });
     await page.goto(mapUrl(url), { waitUntil: 'load', timeout: 45000 }); loaded = true;
     await new Promise(r => setTimeout(r, 1500));
-    const perm = await page.evaluate(permSeen).catch(() => null);
+    let perm = null;
+    for (const f of page.frames()) { const r = await f.evaluate(permSeen).catch(() => null); if (f === page.mainFrame() && !Array.isArray(r)) { perm = null; break; } if (Array.isArray(r)) perm = [...new Set([...(perm || []), ...r])]; }
     const paste = await page.evaluate(pagePasteBlocked).catch(() => null);
     return { paste, perm };
   } catch (e) { return null; } finally { if (ctx) await ctx.close().catch(() => {}); }
