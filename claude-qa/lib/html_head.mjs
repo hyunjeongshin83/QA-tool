@@ -23,6 +23,10 @@ export function charsetDeclared(html, contentType) {
   if (/charset\s*=/i.test(String(contentType || ''))) return true;
   const s = String(html || '');
   if (s.charCodeAt(0) === 0xfeff) return true;
-  const first = Buffer.from(s, 'utf8').subarray(0, 1024).toString('utf8');
-  return /<meta\b[^>]*\bcharset\s*=/i.test(first);
+  const first = Buffer.from(s, 'utf8').subarray(0, 1024).toString('utf8')
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+    .replace(/<(script|style|template|textarea|noscript)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, '');
+  return [...first.matchAll(/<meta\b[^>]*>/gi)].map(m => m[0]).some(t =>
+    (attr(t, 'charset') || '') !== '' ||
+    ((attr(t, 'http-equiv') || '').toLowerCase() === 'content-type' && /charset\s*=\s*[^\s;]/i.test(attr(t, 'content') || '')));
 }

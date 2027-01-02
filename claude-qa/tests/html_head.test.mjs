@@ -40,4 +40,8 @@ test('글자 인코딩 선언: 헤더·BOM·첫 1024바이트 안 meta 면 통�
   assert.equal(charsetDeclared('<!doctype html><head><title>x</title>', 'text/html'), false);
   const late = '<!doctype html><head><!--' + '가'.repeat(400) + '--><meta charset="utf-8">';
   assert.equal(charsetDeclared(late, 'text/html'), false);
+  assert.equal(charsetDeclared('<!doctype html><head><!-- <meta charset="utf-8"> --><title>x</title>', 'text/html'), false);
+  assert.equal(charsetDeclared('<!doctype html><head><meta name="example" data-charset="utf-8">', 'text/html'), false);
+  assert.equal(charsetDeclared('<!doctype html><head><script>var a=\'<meta charset="utf-8">\'</script>', 'text/html'), false);
+  assert.equal(charsetDeclared('<!doctype html><head><meta http-equiv="Content-Type" content="text/html">', ''), false);
 });
