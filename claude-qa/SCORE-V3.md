@@ -17,7 +17,7 @@
 | 영역 | 점수 | 어떻게 재나 |
 |---|---|---|
 | 접근성 | 25 | axe-core 로 WCAG 2.0·2.1·2.2 A·AA 규칙(`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`)을 휴대폰·PC 폭에서 돌려요. 어긴 규칙 하나마다 한 번: 치명 5, 심각 3, 보통 2, 가벼움 1. v3.2 부터 PC 폭에서 Tab 을 최대 40번 눌러 **초점이 모두 가려지는 곳**(WCAG 2.2 2.4.11, `focus-not-obscured`)과 **초점이 와도 모양이 그대로인 곳**(2.4.7, `focus-visible`)도 봐요. v3.3 부터 **320px 폭에서 쪽 전체가 가로로 넘치는지**(1.4.10, `reflow`)와 **글자 간격을 넓혔을 때 새로 잘리는 글**(1.4.12, `text-spacing`)도 봐요. v3.4 부터 **움직임 줄이기를 켜도 5초 넘게 도는 위치·크기 움직임이 있는데 멈춤 단추가 없는 곳**(2.2.2, `pause-stop-hide`)도 봐요. v3.5 부터 **비밀번호 칸에 붙여넣기를 막거나 자동 채움을 끈 곳**(3.3.8, `accessible-auth`)도 봐요. 각각 심각 3 |
-| 화면 쓰임새 | 15 | 화면 점검 점수(가장 낮은 폭) × 0.15 1/1 오후 더함: 그림이 원래 비율과 2px 이상 다르게 늘어나 보이면 1점(Lighthouse image-aspect-ratio 와 같은 셈, 5번 잰 가운데 절반 넘게 그럴 때). SVG·CSS 바탕·원래나 보이는 크기가 5px 이하·object-fit 쓴 그림·숨긴 그림은 빼고, 돌리기 전 놓인 크기로 재요. 아직 안 불린(lazy) 그림은 Lighthouse 처럼 재지 않아요. 1/1 밤 더함: 붙여넣기를 막은 입력칸이 있으면 1점(Lighthouse paste-preventing-inputs, 비밀번호 칸은 접근 가능한 인증 검사가 따로 봄, 읽기 전용·꺼진 칸 뺌). |
+| 화면 쓰임새 | 15 | 화면 점검 점수(가장 낮은 폭) × 0.15 1/2 더함: 쪽을 열자마자(누르기 전) 위치·알림 권한을 물으면 1점(창은 띄우지 않고 거절한 것처럼 돌려줌). 1/1 오후 더함: 그림이 원래 비율과 2px 이상 다르게 늘어나 보이면 1점(Lighthouse image-aspect-ratio 와 같은 셈, 5번 잰 가운데 절반 넘게 그럴 때). SVG·CSS 바탕·원래나 보이는 크기가 5px 이하·object-fit 쓴 그림·숨긴 그림은 빼고, 돌리기 전 놓인 크기로 재요. 아직 안 불린(lazy) 그림은 Lighthouse 처럼 재지 않아요. 1/1 밤 더함: 붙여넣기를 막은 입력칸이 있으면 1점(Lighthouse paste-preventing-inputs, 비밀번호 칸은 접근 가능한 인증 검사가 따로 봄, 읽기 전용·꺼진 칸 뺌). |
 | 성능 | 20 | 휴대폰 폭·CPU 4배 느리게·느린 4G(왕복 150ms, 1.6Mbps) 가정. LCP 8 · CLS 6 · TBT 6. 좋음 기준 안이면 만점, 1.6배 안이면 절반, 넘으면 0. 못 재면 0. v3.2 부터 위험하지 않은 단추를 최대 5개 실제로 눌러 **INP** 를 재요(Event Timing). 재면 TBT 3 · INP 3(200ms 이하 3, 500ms 이하 1, 넘으면 0), 누를 단추가 없으면 TBT 6. 12/30 더함: 첫 화면 가장 큰 그림(LCP)이 loading="lazy" 면 1점(5번 중 절반 넘게 그럴 때). 12/30 밤 더함: body 아래 요소가 1,400개를 넘으면 1점(5번 가운데 값). 12/31 더함: 보이는 크기(× 화소 밀도)보다 큰 그림을 받아 4KiB 넘게 헛받으면 1점. 같은 사이트 JPEG·PNG·BMP 를 WebP(품질 0.85)로 다시 만들어 8KiB 넘게 줄면 1점. 12/31 저녁 더함: LCP 그림에 fetchpriority="high" 가 없거나(그림·preload 둘 다) 처음 받은 HTML 에 그 주소가 없으면 1점(lazy 와 합쳐 1점까지, 5번 중 절반 넘게 그럴 때). 12/31 밤 더함: 쪽을 열었다가 다른 쪽으로 갔다 돌아와 뒤로 가기 캐시(bfcache)를 못 쓰고, 그 까닭이 쪽이 고칠 수 있는 것(PageSupportNeeded, 예: unload 이벤트)이면 1점. |
 | 보안 | 20 | 심화 점검 보안 40점 × 0.35(14점) + 권장 응답 헤더 6점(nosniff 2 · 틀 넣기 막기 2 · Permissions-Policy 1 · COOP 1) |
 | 네트워크 | 10 | 심화 점검 네트워크 30점 × 1/3 |
@@ -27,6 +27,7 @@
 ## 근거(읽은 쪽만)
 
 - web.dev, Web Vitals — 좋음 기준 LCP 2.5초, INP 200ms, CLS 0.1, 75번째 백분위로 판단. TBT 는 실험실에서 잴 수 있는 INP 대리 지표: https://web.dev/articles/vitals
+- Chrome Lighthouse, Requests the geolocation / notification permission on page load (1/2) — 사용자 동작 없이 부르면 알림: https://developer.chrome.com/docs/lighthouse/best-practices/geolocation-on-start · https://developer.chrome.com/docs/lighthouse/best-practices/notification-on-start
 - Chrome Lighthouse, Prevents users from pasting into input fields (1/1) — 입력칸마다 붙여넣기를 흉내 내 막히는지 봄: https://developer.chrome.com/docs/lighthouse/best-practices/paste-preventing-inputs
 - Chrome Lighthouse, Displays images with incorrect aspect ratio (1/1) — 어긋남 2px 기준, object-fit 이 fill 인 그림만: https://developer.chrome.com/docs/lighthouse/best-practices/image-aspect-ratio
 - Chrome Lighthouse, Uses deprecated APIs (1/1) — 크롬이 콘솔에 남기는 없앨 예정 기능 경고를 모두 셈: https://developer.chrome.com/docs/lighthouse/best-practices/deprecations
@@ -54,6 +55,7 @@
 - 처음 열었을 때 보이는 비밀번호 칸마다 실제로 붙여넣기 이벤트를 보내 막히는지(`preventDefault`) 보고, 칸이나 양식에 `autocomplete="off"` 가 있는지 봐요. 둘 중 하나라도 있으면 `accessible-auth` 심각 3.
 - 이유: W3C 는 비밀번호를 외워 치게 만드는 것을 「인지 기능 시험」으로 보고, 비밀번호 관리자·붙여넣기를 막으면 다른 로그인 방법이 없는 한 실패라고 해요.
 - API 키·토큰처럼 이 사이트에 로그인하는 칸이 아닌 설정값 칸(이름·라벨에 api·key·token·키·토큰)은 인증이 아니라서 빼요(개발 창구 앱 만들기의 「API 키」 칸).
+- v3.8 부터(1/2) 붙여넣기 막기(1/1 밤)와 열자마자 권한 묻기 검사가 들어가요.
 - v3.7 부터(1/1) 12/30~1/1 에 더한 검사(JS·CSS 압축, DOM 크기, 큰 그림, WebP, LCP 발견, 뒤로 가기 캐시, 없앨 예정 기능)가 모두 들어가요. 그 전 v3.6 기록과 견줄 때는 이 검사만큼 낮을 수 있어요. 없앨 예정 기능 검사를 못 돌린 화면은 「못 잼」으로 적고 깎지 않아요.
 - v3.6 부터 「로그인·log in·sign in」 단추(폼 제출 단추·링크가 아닌 것, 최대 2개)를 눌러 열리는 로그인 창의 비밀번호 칸도 봐요. 누르는 동안 다른 쪽으로 넘어가는 이동과 GET 이 아닌 요청은 막아서 아무것도 보내지 않아요. 시험 쪽으로 단추로 여는 창의 붙여넣기 막힘은 잡고, `current-password` 창과 다른 쪽으로 넘어가는 로그인 단추는 안 잡는 것을 확인했어요. NPCC 「R&D 연구자 로그인」 창은 통과. 일부러 틀린 시험 쪽(붙여넣기 막기, 자동 채움 끄기)은 잡고 `autocomplete="current-password"` 쪽은 안 잡는 것을 확인했어요. NPCC 연구자 로그인 창은 손으로 열어 통과를 확인했어요.
 

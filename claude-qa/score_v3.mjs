@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 import { stripInertHtml } from './lib/deep_rules.mjs';
 import { RISKY, inpFromEntries, pageCollectTargets, pageFocusCheck, focusRules, pageReflowCheck, SPACING_CSS, pageClipScan, newlyClipped, layoutRules, pageMotionScan, motionRules, pageAuthCheck, authRules, pageLoginOpeners } from './lib/interact.mjs';
 
-export const RUBRIC = 'v3.7'; // v3.7(1/1): 12/30~1/1 에 더한 검사(압축·DOM 크기·큰 그림·WebP·LCP 발견·뒤로 가기 캐시·없앨 예정 기능)를 묶어 판을 올림. v3.1: 한글 글꼴(Noto CJK)·성능 세 번 잰 가운데 값. v3.2: 단추를 눌러 INP 재기 + Tab 초점 가림·보임(WCAG 2.2). v3.3: 320px 리플로(1.4.10)·글자 간격(1.4.12). v3.4: 움직임 줄이기에서도 도는 움직임(2.2.2). v3.5: 비밀번호 칸 붙여넣기·자동 채움(3.3.8). v3.6: 단추로 여는 로그인 창까지
+export const RUBRIC = 'v3.8'; // v3.8(1/2): 붙여넣기 막기·열자마자 권한 묻기 더함. // v3.7(1/1): 12/30~1/1 에 더한 검사(압축·DOM 크기·큰 그림·WebP·LCP 발견·뒤로 가기 캐시·없앨 예정 기능)를 묶어 판을 올림. v3.1: 한글 글꼴(Noto CJK)·성능 세 번 잰 가운데 값. v3.2: 단추를 눌러 INP 재기 + Tab 초점 가림·보임(WCAG 2.2). v3.3: 320px 리플로(1.4.10)·글자 간격(1.4.12). v3.4: 움직임 줄이기에서도 도는 움직임(2.2.2). v3.5: 비밀번호 칸 붙여넣기·자동 채움(3.3.8). v3.6: 단추로 여는 로그인 창까지
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -185,6 +185,28 @@ export function pageBadAspect() {
   return out;
 }
 
+// 쪽을 열자마자(사용자가 누르기 전) 위치·알림 권한을 묻는지 본다(Lighthouse geolocation-on-start·notification-on-start).
+// 문서가 만들어지기 전에 넣어 원래 함수를 부르지 않고(창을 띄우지 않고) 거절한 것처럼 돌려준다. 누른 뒤 부른 것은 세지 않는다. 틀(iframe) 안에서 부른 것도 센다.
+export function permHook() {
+  // 기록은 점검 쪽(Node)으로 바로 보낸다: 쪽 스크립트가 지우거나 다른 쪽으로 넘어가도(새로 고침·이동) 남는다. 틀 안도 같은 길.
+  const send = window.__qaPermRec; if (typeof send !== 'function') return;
+  // 누른 뒤 1초 안의 요청은 뺀다. 자동 이동에도 브라우저가 userActivation 을 켜 두므로 그것 대신 실제 입력 이벤트로 본다.
+  let gest = 0; ['pointerdown', 'mousedown', 'keydown', 'touchstart', 'click'].forEach(t => addEventListener(t, e => { if (e.isTrusted) gest = Date.now(); }, true));
+  const rec = (api) => { try { if (Date.now() - gest < 1000) return; send(api); } catch {} };
+  let ok = true;
+  const put = (o, k, v) => { try { Object.defineProperty(o, k, { configurable: true, value: v }); if (o[k] !== v) ok = false; } catch { ok = false; } };
+  const g = navigator.geolocation;
+  if (g) {
+    const deny = (err) => { if (typeof err === 'function') setTimeout(() => { try { err({ code: 1, message: 'denied', PERMISSION_DENIED: 1 }); } catch {} }, 0); };
+    put(g, 'getCurrentPosition', function (s, err) { rec('위치'); deny(err); });
+    put(g, 'watchPosition', function (s, err) { rec('위치'); deny(err); return 0; });
+  }
+  if (window.Notification) put(Notification, 'requestPermission', function (cb) { rec('알림'); if (typeof cb === 'function') setTimeout(() => { try { cb('default'); } catch {} }, 0); return Promise.resolve('default'); });
+  if (window.top === window) { try { send(ok ? '__ok' : '__fail'); } catch {} }
+}
+// 점검 쪽에서 받은 기록을 고른다: 본 쪽 장치가 한 번도 안 깔렸거나 실패했으면 「못 잼」(null).
+export function permFrom(recs) { if (!recs.includes('__ok') || recs.includes('__fail')) return null; return [...new Set(recs.filter(x => x === '위치' || x === '알림'))]; }
+
 // 쪽 안에서 돈다: 글을 붙여넣지 못하게 막은 입력칸(Lighthouse paste-preventing-inputs). 붙여넣기를 흉내 내 막히는지 본다.
 // 비밀번호 칸은 접근 가능한 인증 검사가 따로 보므로 뺀다. 읽기 전용·꺼진 칸·글을 쓰지 않는 칸은 뺀다. 최대 40칸.
 export function pagePasteBlocked() {
@@ -255,6 +277,10 @@ export function combine({ uxScore, uxNames, axeRules, vitals, headers, deep }) {
   // 붙여넣기를 막은 입력칸이 있으면 화면 쓰임새 1점(Lighthouse paste-preventing-inputs)
   const pb = (vitals && vitals.pasteBlocked) || [];
   if (pb.length) { const cut = Math.min(1, Math.max(0, parts.ux || 0)); parts.ux = Math.round(((parts.ux || 0) - cut) * 10) / 10; lost.push({ area: 'ux', p: Math.round(cut * 10) / 10, msg: `붙여넣기를 막은 입력칸 ${pb.length}개: ${pb.slice(0, 3).join(' · ')} — paste 막는 코드를 빼요` }); }
+  // 쪽을 열자마자 위치·알림 권한을 물으면 화면 쓰임새 1점(Lighthouse geolocation-on-start·notification-on-start)
+  const po = (vitals && vitals.permOnLoad) || [];
+  if (po.length) { const cut = Math.min(1, Math.max(0, parts.ux || 0)); parts.ux = Math.round(((parts.ux || 0) - cut) * 10) / 10; lost.push({ area: 'ux', p: Math.round(cut * 10) / 10, msg: `쪽을 열자마자 ${po.join('·')} 권한을 물음 — 사용자가 단추를 누른 뒤에 물어요` }); }
+  if (vitals && vitals.permUnmeasured) lost.push({ area: 'ux', p: 0, msg: '권한 요청 검사를 못 돌림 — 못 잼(감점 없음)' });
   if (vitals && vitals.pasteUnmeasured) lost.push({ area: 'ux', p: 0, msg: '붙여넣기 검사를 못 돌림 — 못 잼(감점 없음)' });
   const ba = (vitals && vitals.badAspect) || [];
   if (vitals && vitals.lcp != null && vitals.badAspect === null) lost.push({ area: 'ux', p: 0, msg: '그림 비율 검사를 못 돌림 — 못 잼(감점 없음)' });
@@ -378,12 +404,16 @@ async function runPaste(browser, url) {
   try {
     ctx = await browser.createBrowserContext(); const page = await ctx.newPage();
     await page.setViewport({ width: 412, height: 823, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const permRecs = []; await page.exposeFunction('__qaPermRec', (x) => { if (permRecs.length < 200) permRecs.push(String(x)); });
+    await page.evaluateOnNewDocument(permHook);
     await page.setRequestInterception(true);
     let loaded = false;
     page.on('request', rq => { if (rq.method() !== 'GET' || (loaded && rq.isNavigationRequest() && rq.frame() === page.mainFrame())) rq.abort().catch(() => {}); else rq.continue().catch(() => {}); });
     await page.goto(mapUrl(url), { waitUntil: 'load', timeout: 45000 }); loaded = true;
-    await new Promise(r => setTimeout(r, 1500));
-    return await page.evaluate(pagePasteBlocked);
+    await new Promise(r => setTimeout(r, 3000)); // 늦게 묻는 권한도 잡게 3초
+    const perm = permFrom(permRecs);
+    const paste = await page.evaluate(pagePasteBlocked).catch(() => null);
+    return { paste, perm };
   } catch (e) { return null; } finally { if (ctx) await ctx.close().catch(() => {}); }
 }
 
@@ -495,7 +525,7 @@ async function main() {
     const tries = []; for (let k = 0; k < PERF_RUNS; k++) tries.push(await measurePage(browser, t.url));
     const okTries = tries.filter(x => !x.err);
     const m = okTries.length ? { headers: okTries[0].headers, vitals: medianVitals(okTries.map(x => x.vitals)), err: '' } : tries[0];
-    if (!m.err && m.vitals) { const r = await runBfcache(browser, t.url); if (r && r.bf) m.vitals.bfBlock = r.bf; if (r && r.dep) m.vitals.dep = r.dep; else m.vitals.depUnmeasured = true; const pb = await runPaste(browser, t.url); if (Array.isArray(pb)) m.vitals.pasteBlocked = pb; else m.vitals.pasteUnmeasured = true; }
+    if (!m.err && m.vitals) { const r = await runBfcache(browser, t.url); if (r && r.bf) m.vitals.bfBlock = r.bf; if (r && r.dep) m.vitals.dep = r.dep; else m.vitals.depUnmeasured = true; const iso = await runPaste(browser, t.url); if (iso && Array.isArray(iso.paste)) m.vitals.pasteBlocked = iso.paste; else m.vitals.pasteUnmeasured = true; if (iso && Array.isArray(iso.perm)) m.vitals.permOnLoad = iso.perm; else m.vitals.permUnmeasured = true; }
     const rules = {};
     let axeOk = true;
     for (const vp of [390, 1366]) { const r = await runAxe(browser, t.url, vp, AXE); if (!r) { axeOk = false; continue; } for (const v of r) rules[v.id] = rules[v.id] ? { ...v, nodes: Math.max(rules[v.id].nodes, v.nodes) } : v; }

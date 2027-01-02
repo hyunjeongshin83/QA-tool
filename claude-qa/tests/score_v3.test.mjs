@@ -235,3 +235,22 @@ test('붙여넣기를 막은 입력칸: 화면 쓰임새 1점(Lighthouse paste-p
   const un = combine({ ...base, vitals: { ...v, pasteUnmeasured: true } });
   assert.equal(un.parts.ux, ok.parts.ux); assert.ok(un.lost.some(x => x.p === 0 && /붙여넣기 검사를 못 돌림/.test(x.msg)));
 });
+
+test('열자마자 권한 묻기: 화면 쓰임새 1점(Lighthouse geolocation/notification-on-start)', async () => {
+  const { combine } = await import('../score_v3.mjs');
+  const deep = { parts: { security: 40, network: 30, storage: 15, maintenance: 15 }, lost: [] };
+  const base = { uxScore: 100, axeRules: [], headers: {}, deep };
+  const v = { lcp: 1000, cls: 0, tbt: 0, inp: 100 };
+  const ok = combine({ ...base, vitals: { ...v, permOnLoad: [] } });
+  const bad = combine({ ...base, vitals: { ...v, permOnLoad: ['위치', '알림'] } });
+  assert.equal(ok.parts.ux - bad.parts.ux, 1); assert.ok(bad.lost.some(x => /위치·알림 권한을 물음/.test(x.msg)));
+  const un = combine({ ...base, vitals: { ...v, permUnmeasured: true } });
+  assert.equal(un.parts.ux, ok.parts.ux); assert.ok(un.lost.some(x => x.p === 0 && /권한 요청 검사를 못 돌림/.test(x.msg)));
+});
+
+test('권한 기록 고르기: 장치가 안 깔리면 못 잼', async () => {
+  const { permFrom } = await import('../score_v3.mjs');
+  assert.deepEqual(permFrom(['__ok', '위치', '위치', '__ok']), ['위치']);
+  assert.deepEqual(permFrom(['__ok']), []);
+  assert.equal(permFrom([]), null); assert.equal(permFrom(['__ok', '__fail']), null);
+});
